@@ -1,7 +1,7 @@
 // ==========================================================================
 // ERGON — script.js
 // Toda la lógica de la app. Los datos se guardan en este dispositivo y, con
-// la cuenta abierta, también en la nube (Supabase, bloques 21 a 26).
+// la cuenta abierta, también en la nube (Supabase, bloques 16 a 18 y 24).
 //
 // ÍNDICE
 //  1. Datos guardados
@@ -9,35 +9,28 @@
 //  3. Hábitos · Reglas, rachas y resumen del día
 //  4. Hábitos · Iconos
 //  5. Hábitos · Lista de hoy
-//  6. Hábitos · Ventana de editar hábito
-//  7. Avisos
-//  8. Méntor · La conversación
-//  9. Méntor · Hábito nuevo
-// 10. Méntor · Meta nueva
-// 11. Méntor · Bienvenida
-// 12. Rituales de mañana y de noche
-// 13. Revisión semanal
-// 14. Semana
-// 15. Constancia
-// 16. Mosaico del mes
-// 17. Metas · Tarjetas
-// 18. Metas · Ventana de editar meta
-// 19. Perfil
-// 20. Copia de seguridad y empezar de cero
-// 21. Nube · Cuenta
-// 22. Nube · Sincronizar
-// 23. Recordatorios
-// 24. Consejeros · Conexión
-// 25. Consejeros · Las charlas (Méntor, los especialistas y Prometheus)
-// 26. Consejeros · Lo que ven de mí
-// 27. Prometheus · Estadísticas
-// 28. Prometheus · El laboratorio
-// 29. Prometheus · Apuntar el sueño
-// 30. Prometheus · Apuntar los entrenos
-// 31. Sueño · Desde Salud del iPhone
-// 32. Barra superior y navegación
-// 33. App instalable (service worker)
-// 34. Inicio
+//  6. Hábitos · Ventana del hábito
+//  7. Avisos y piezas comunes
+//  8. Hoy · Sueño de anoche
+//  9. Semana
+// 10. Constancia
+// 11. Mosaico del mes
+// 12. Metas · Tarjetas
+// 13. Metas · Ventana de la meta
+// 14. Perfil
+// 15. Copia de seguridad y empezar de cero
+// 16. Nube · Cuenta
+// 17. Nube · Sincronizar
+// 18. Recordatorios
+// 19. Resumen para Claude
+// 20. Prometheus · Estadísticas
+// 21. Prometheus · El laboratorio
+// 22. Prometheus · Apuntar el sueño
+// 23. Prometheus · Apuntar los entrenos
+// 24. Sueño · Desde Salud del iPhone
+// 25. Barra superior y navegación
+// 26. App instalable (service worker)
+// 27. Inicio
 // ==========================================================================
 
 // ==========================================================================
@@ -45,7 +38,7 @@
 // Lo que Ergon guarda en el navegador (localStorage) y las funciones que lo
 // guardan. Cada dispositivo (PC, iPhone) tiene sus propios datos; si se ha
 // entrado en la cuenta, cada cambio se apunta también para subirlo a la
-// nube (apuntarCambio, bloque 22).
+// nube (apuntarCambio, bloque 17).
 // ==========================================================================
 
 // Fecha de hoy como texto, p. ej. "2026-10-12". Es la clave de cada día.
@@ -69,43 +62,43 @@ const metas = JSON.parse(localStorage.getItem("ergon-metas")) || [];
 // opcional: lo que no se ha rellenado, no está.
 const perfil = JSON.parse(localStorage.getItem("ergon-perfil")) || {};
 
-// Rituales de cada día: { "2026-10-16": { intencion, examen } }. «examen»:
-// si ya escribí el diario de esa noche (se llama así desde la lección 32,
-// cuando eran las preguntas de Séneca)
+// Rituales de cada día: { "2026-10-16": { sueno } }. sueno: "no" si se
+// pulsó «Hoy no» en la tarjeta del sueño. Los de antes del 1 ene 2027
+// llevan también intencion y examen (la intención del día y el diario de la
+// noche, que ya no están en la app): se conservan, como todo lo de abajo
+// que ya no se usa, para no perder nada (van en la copia y en la nube).
 const rituales = JSON.parse(localStorage.getItem("ergon-rituales")) || {};
 
-// Revisiones de cada semana, por el lunes de esa semana:
-// { "2026-10-12": { fecha, cumplido, bien, costado, proposito, perfectos, vividos } }
+// Revisiones de cada semana, por el lunes de esa semana (ya no se hacen:
+// se conservan): { "2026-10-12": { fecha, cumplido, bien, costado,
+// proposito, perfectos, vividos } }
 const revisiones = JSON.parse(localStorage.getItem("ergon-revisiones")) || {};
 
-// Recordatorios (bloque 23), los mismos en todos los dispositivos de la
+// Recordatorios (bloque 18), los mismos en todos los dispositivos de la
 // cuenta: { manana: { activo, hora }, habitos, noche, domingo, zona }. Vacío
 // hasta que se activan o se cambian por primera vez.
 const recordatorios =
   JSON.parse(localStorage.getItem("ergon-recordatorios")) || {};
 
-// Conversaciones con los consejeros (bloque 25), por su id. consejero:
-// con quién es ("mentor" o "prometheus"):
-// { "c1760700000000": { id, consejero, creada, actualizada, titulo,
-//   mensajes: [{ de: "yo" o "consejero", texto, hora }] } }
+// Conversaciones con los consejeros de IA, por su id (ya no están en la
+// app: se conservan): { "c1760700000000": { id, consejero, creada,
+// actualizada, titulo, mensajes: [{ de: "yo" o "consejero", texto, hora }] } }
 const conversaciones =
   JSON.parse(localStorage.getItem("ergon-conversaciones")) || {};
 
-// Ajustes de los consejeros (bloque 26): { compartir, compartirPrometheus }
-// (si Méntor y Prometheus ven mis datos; sin ajustar, sí). Los mismos en
-// todos los dispositivos.
+// Ajustes de los consejeros de IA (ya no se usan: se conservan)
 const ajustesConsejeros =
   JSON.parse(localStorage.getItem("ergon-consejeros")) || {};
 
-// El sueño de cada noche, por el día en que me levanté (bloque 29):
+// El sueño de cada noche, por el día en que me levanté (bloque 22):
 // { "2026-10-16": { acostarse: "23:40", levantarse: "07:30",
 //   calidad: "bien", "regular" o "mal" } }. Las que llegan de la app Salud
-// (bloque 31) llevan también fuente: "salud" y dormido (los minutos
+// (bloque 24) llevan también fuente: "salud" y dormido (los minutos
 // dormidos de verdad, si los midió un reloj, o null), y no traen calidad
 // hasta que digo cómo dormí.
 const sueno = JSON.parse(localStorage.getItem("ergon-sueno")) || {};
 
-// Los entrenos, por su id (bloque 30):
+// Los entrenos, por su id (bloque 23):
 // { "e1760700000000": { id, fecha, tipo, minutos, intensidad (1 a 10),
 //   ejercicios: [{ nombre, series: [{ repeticiones, kilos }] }], nota,
 //   habito (el id del hábito que marcó, o "") } }
@@ -149,28 +142,10 @@ function guardarRituales(dia) {
   apuntarCambio("ritual:" + dia);
 }
 
-// Guarda las revisiones semanales. lunes: la semana que ha cambiado.
-function guardarRevisiones(lunes) {
-  localStorage.setItem("ergon-revisiones", JSON.stringify(revisiones));
-  apuntarCambio("revision:" + lunes);
-}
-
 // Guarda los ajustes de los recordatorios.
 function guardarRecordatorios() {
   localStorage.setItem("ergon-recordatorios", JSON.stringify(recordatorios));
   apuntarCambio("ergon-recordatorios");
-}
-
-// Guarda los ajustes de los consejeros.
-function guardarAjustesConsejeros() {
-  localStorage.setItem("ergon-consejeros", JSON.stringify(ajustesConsejeros));
-  apuntarCambio("ergon-consejeros");
-}
-
-// Guarda las conversaciones. id: la que ha cambiado (o se ha borrado).
-function guardarConversacion(id) {
-  localStorage.setItem("ergon-conversaciones", JSON.stringify(conversaciones));
-  apuntarCambio("conversacion:" + id);
 }
 
 // Guarda el sueño. dia: la noche que ha cambiado (o se ha borrado).
@@ -603,7 +578,7 @@ function resumenDelDia(fecha) {
 // ==========================================================================
 
 // Los iconos: su id (el dibujo es #icono-id), su nombre corto, su nombre con
-// artículo (para Méntor) y las palabras que lo eligen solas. Las palabras van
+// artículo y las palabras que lo eligen solas. Las palabras van
 // en minúscula y sin tildes, y basta con su principio: «estudi» vale para
 // «estudiar» y para «estudio».
 // (prettier-ignore: que Prettier no ponga cada palabra en su propia línea)
@@ -745,15 +720,6 @@ function iconoDe(habito) {
   return habito.icono || sugerirIcono(habito.nombre, habito.medida);
 }
 
-// Los datos de un icono a partir de su id.
-function datosIcono(id) {
-  return (
-    iconos.find(function (icono) {
-      return icono.id === id;
-    }) || iconos[iconos.length - 1]
-  );
-}
-
 // Crea el dibujo de un icono, listo para meterlo en la página.
 function crearIcono(id) {
   const caja = document.createElement("span");
@@ -808,12 +774,12 @@ function crearSelectorIconos(caja, grupo, marcado, alElegir) {
 // o corregir lo que se marcó mal.
 // ==========================================================================
 
-// Id del hábito que Méntor acaba de crear: su ficha brilla un momento.
+// Id del hábito recién creado (bloque 6): su ficha brilla un momento.
 let habitoRecienCreado = null;
 
 // El día que enseña la lista: hoy o, para corregirlo, uno de los 7 días
 // anteriores (diasParaCorregir). Al salir de la pantalla Hoy vuelve a ser
-// hoy (mostrarPantalla, bloque 32).
+// hoy (mostrarPantalla, bloque 25).
 let diaVisible = hoy;
 const diasParaCorregir = 7;
 
@@ -936,7 +902,7 @@ function pideEntreno(habito) {
 }
 
 // La pregunta, abajo de la ficha: «¿Apuntas el entreno de hoy?», con
-// «Apuntar» (abre la ventana del entreno, bloque 30, con este hábito) y
+// «Apuntar» (abre la ventana del entreno, bloque 23, con este hábito) y
 // «Hoy no».
 function avisoEntreno(habito) {
   const aviso = document.createElement("div");
@@ -1163,7 +1129,7 @@ function mostrarHabitos() {
       abrirVentanaHabito(habito);
     });
 
-    // El que acaba de crear Méntor brilla un momento
+    // El recién creado brilla un momento
     if (habito.id === habitoRecienCreado) {
       item.classList.add("recien-creado");
     }
@@ -1225,10 +1191,11 @@ document
   });
 
 // ==========================================================================
-// 6. HÁBITOS · VENTANA DE EDITAR HÁBITO
-// Se abre con el lápiz de cada ficha. Cambia el nombre, el icono, los días,
-// las veces, el objetivo, el inicio o el comodín, o borra el hábito.
-// Cómo se cumple (casilla, cantidad o templanza) no se puede cambiar.
+// 6. HÁBITOS · VENTANA DEL HÁBITO
+// «+ Nuevo hábito» la abre vacía para crear uno; el lápiz de cada ficha, con
+// sus datos, para cambiar el nombre, el icono, los días, las veces, el
+// objetivo, el inicio o el comodín, o borrarlo. Cómo se cumple (casilla,
+// cantidad o templanza) solo se elige al crearlo.
 // ==========================================================================
 
 // Piezas de la ventana.
@@ -1249,23 +1216,111 @@ const campoInicio = document.getElementById("habito-inicio");
 const cajaComodin = document.getElementById("caja-comodin");
 const casillaComodin = document.getElementById("habito-comodin");
 const errorHabito = document.getElementById("habito-error");
+const selectMedida = document.getElementById("habito-medida");
 
-// El hábito que se está editando.
+// El hábito que se está editando (null: se está creando uno nuevo).
 let habitoEditado = null;
+
+// ¿Ha elegido el icono la persona? Mientras no, al crear un hábito el icono
+// sigue al nombre (el del diccionario del bloque 4).
+let iconoElegido = false;
 
 // La fecha de inicio no puede ser futura.
 campoInicio.max = hoy;
 
-// Muestra los días solo con «Días concretos».
-selectFrecuencia.addEventListener("change", function () {
-  cajaDias.hidden = selectFrecuencia.value !== "dias";
+// Enseña solo lo que toca según cómo se cumple y cada cuánto: los días
+// con «Días concretos»; las veces con «Unas veces por semana»; el objetivo
+// con una cantidad; el inicio en templanza; y el comodín, salvo en templanza
+// y en «unas veces por semana».
+function mostrarCamposHabito() {
+  const medida = selectMedida.value;
+  const frecuencia = selectFrecuencia.value;
+  cajaDias.hidden = frecuencia !== "dias";
+  cajaSemanal.hidden = frecuencia !== "semanal";
+  cajaCantidad.hidden = medida !== "cantidad";
+  cajaTemplanza.hidden = medida !== "abstencion";
+  cajaComodin.hidden = medida === "abstencion" || frecuencia === "semanal";
+
+  // «Unas veces por semana» no se puede elegir en templanza (cuenta días sin
+  // hacer algo, no semanas) ni al editar uno que no lo era (su racha cambia
+  // de días a semanas)
+  const editadoNoSemanal =
+    habitoEditado !== null && reglasDe(habitoEditado).frecuencia !== "semanal";
+  selectFrecuencia.querySelector("[value='semanal']").disabled =
+    medida === "abstencion" || editadoNoSemanal;
+}
+
+selectFrecuencia.addEventListener("change", mostrarCamposHabito);
+selectMedida.addEventListener("change", function () {
+  const esTemplanza = selectMedida.value === "abstencion";
+  if (esTemplanza && selectFrecuencia.value === "semanal") {
+    selectFrecuencia.value = "diario";
+  }
+  mostrarCamposHabito();
+  iconoSegunNombre();
 });
 
-// Abre la ventana con los datos del hábito ya puestos.
+// Al crear, mientras no se ha elegido otro icono, el icono sigue al nombre:
+// «Leer» → pergamino, «Gimnasio» → corona…
+function iconoSegunNombre() {
+  if (habitoEditado !== null || iconoElegido) {
+    return;
+  }
+  const sugerido = sugerirIcono(campoNombre.value, selectMedida.value);
+  const radio = cajaIcono.querySelector("input[value='" + sugerido + "']");
+  if (radio) {
+    radio.checked = true;
+  }
+}
+
+campoNombre.addEventListener("input", iconoSegunNombre);
+
+// «+ Nuevo hábito» (en Hoy): la ventana vacía, con cómo se cumple.
+function abrirVentanaHabitoNuevo() {
+  habitoEditado = null;
+  iconoElegido = false;
+  document.getElementById("habito-titulo").textContent = "Nuevo hábito";
+  document.getElementById("etiqueta-medida").hidden = false;
+  selectMedida.hidden = false;
+  selectMedida.value = "casilla";
+  document.getElementById("habito-nota").hidden = true;
+  document.getElementById("habito-eliminar").hidden = true;
+
+  campoNombre.value = "";
+  crearSelectorIconos(cajaIcono, "icono-editar", "columna", function () {
+    iconoElegido = true;
+  });
+  selectFrecuencia.value = "diario";
+  selectFrecuencia.disabled = false;
+  cajaDias.querySelectorAll("input").forEach(function (casilla) {
+    casilla.checked = false;
+  });
+  campoVeces.value = 3;
+  selectLimite.value = "minimo";
+  campoObjetivo.value = "";
+  campoUnidad.value = "";
+  campoInicio.value = hoy;
+  casillaComodin.checked = false;
+
+  mostrarCamposHabito();
+  errorHabito.textContent = "";
+  ventanaHabito.showModal();
+}
+
+document
+  .getElementById("boton-nuevo-habito")
+  .addEventListener("click", abrirVentanaHabitoNuevo);
+
+// Abre la ventana con los datos del hábito ya puestos (el lápiz).
 function abrirVentanaHabito(habito) {
   habitoEditado = habito;
-  const medida = habito.medida || "casilla";
   const frecuencia = habito.frecuencia || "diario";
+  document.getElementById("habito-titulo").textContent = "Editar hábito";
+  document.getElementById("etiqueta-medida").hidden = true;
+  selectMedida.hidden = true;
+  selectMedida.value = habito.medida || "casilla";
+  document.getElementById("habito-nota").hidden = false;
+  document.getElementById("habito-eliminar").hidden = false;
 
   campoNombre.value = habito.nombre;
   crearSelectorIconos(cajaIcono, "icono-editar", iconoDe(habito));
@@ -1274,30 +1329,23 @@ function abrirVentanaHabito(habito) {
   // semanas); los demás pueden pasar de todos los días a días concretos
   selectFrecuencia.value = frecuencia;
   selectFrecuencia.disabled = frecuencia === "semanal";
-  selectFrecuencia.querySelector("[value='semanal']").disabled =
-    frecuencia !== "semanal";
 
-  cajaDias.hidden = frecuencia !== "dias";
   cajaDias.querySelectorAll("input").forEach(function (casilla) {
     casilla.checked = (habito.dias || []).includes(Number(casilla.value));
   });
-
-  cajaSemanal.hidden = frecuencia !== "semanal";
   campoVeces.value = habito.vecesSemana || 3;
 
   // Cantidad: al menos o como mucho, objetivo y unidad
-  cajaCantidad.hidden = medida !== "cantidad";
   selectLimite.value = habito.limite || "minimo";
   campoObjetivo.value = habito.objetivo || "";
   campoUnidad.value = habito.unidad || "";
 
   // Templanza: desde cuándo se cuenta
-  cajaTemplanza.hidden = medida !== "abstencion";
   campoInicio.value = inicioDe(habito);
 
-  // Comodín: no tiene sentido en templanza ni en «unas veces por semana»
-  cajaComodin.hidden = medida === "abstencion" || frecuencia === "semanal";
+  // Comodín
   casillaComodin.checked = habito.comodin === true;
+  mostrarCamposHabito();
 
   // Sin fallos de la vez anterior. showModal abre el <dialog> encima de todo
   // y oscurece el fondo
@@ -1329,12 +1377,16 @@ function guardarReglasAntiguas(habito, antes) {
   habito.cambios.push(antes);
 }
 
-// Al pulsar «Guardar»: comprueba los datos, cambia el hábito y guarda las
-// reglas de antes si han cambiado. Si algo falla, lo explica en la propia
-// ventana (errorHabito) y no la cierra.
+// Al pulsar «Guardar»: comprueba los datos y crea el hábito o lo cambia (y
+// guarda las reglas de antes si han cambiado). Si algo falla, lo explica en
+// la propia ventana (errorHabito) y no la cierra.
 formHabito.addEventListener("submit", function (evento) {
   evento.preventDefault();
-  const habito = habitoEditado;
+  const nuevo = habitoEditado === null;
+  // Uno nuevo empieza hoy; su id lleva la hora en milisegundos (única)
+  const habito = nuevo
+    ? { id: "h" + Date.now(), medida: selectMedida.value, inicio: hoy }
+    : habitoEditado;
   const medida = habito.medida || "casilla";
 
   // Nombre (obligatorio)
@@ -1377,8 +1429,8 @@ formHabito.addEventListener("submit", function (evento) {
     return;
   }
 
-  // Las reglas de antes, para saber si cambian
-  const antes = reglasDe(habito);
+  // Las reglas de antes, para saber si cambian (en uno nuevo, nada)
+  const antes = nuevo ? null : reglasDe(habito);
 
   habito.nombre = nombre;
   habito.icono = cajaIcono.querySelector("input:checked").value;
@@ -1392,6 +1444,7 @@ formHabito.addEventListener("submit", function (evento) {
 
   if (frecuencia === "semanal") {
     habito.vecesSemana = veces;
+    delete habito.comodin;
   }
 
   if (medida === "cantidad") {
@@ -1408,9 +1461,13 @@ formHabito.addEventListener("submit", function (evento) {
     habito.comodin = casillaComodin.checked;
   }
 
-  // JSON.stringify convierte las reglas en texto: si los textos no son
-  // iguales, algo ha cambiado y se guardan las de antes
-  if (JSON.stringify(antes) !== JSON.stringify(reglasDe(habito))) {
+  if (nuevo) {
+    // Uno nuevo: a la lista, y su ficha brilla un momento en Hoy
+    habitos.push(habito);
+    habitoRecienCreado = habito.id;
+  } else if (JSON.stringify(antes) !== JSON.stringify(reglasDe(habito))) {
+    // JSON.stringify convierte las reglas en texto: si los textos no son
+    // iguales, algo ha cambiado y se guardan las de antes
     guardarReglasAntiguas(habito, antes);
   }
 
@@ -1459,7 +1516,7 @@ function cerrarAlTocarFuera(ventana) {
 cerrarAlTocarFuera(ventanaHabito);
 
 // ==========================================================================
-// 7. AVISOS
+// 7. AVISOS Y PIEZAS COMUNES
 // La ventana de aviso de Ergon, en lugar de los alert() y confirm() del
 // navegador (que no se pueden decorar y paran toda la página).
 // ==========================================================================
@@ -1503,117 +1560,7 @@ function avisar(mensaje) {
 
 cerrarAlTocarFuera(ventanaAviso);
 
-// ==========================================================================
-// 8. MÉNTOR · LA CONVERSACIÓN
-// Méntor pregunta y yo respondo, en burbujas como un chat. La misma pantalla
-// sirve para varias conversaciones (hábito nuevo, meta nueva, bienvenida y
-// revisión semanal): cada una es un objeto con sus preguntas y con lo que
-// pasa al terminar. Todavía no es una IA: lo que dice está escrito aquí.
-// ==========================================================================
-
-// Cada conversación es un objeto con:
-//   saludo:     lo primero que dice Méntor (un texto, una lista de textos o
-//               una función que los devuelve)
-//   preguntas:  la lista de preguntas, en orden
-//   cierre:     lo que dice antes del resumen
-//   resumen:    función que devuelve { icono, nombre, lineas } para la
-//               tarjeta del final (icono puede ser null)
-//   boton:      el texto del botón del final («Crear hábito»…)
-//   alTerminar: qué hacer al pulsarlo
-//   otroBoton:  (si lo tiene) { texto, alPulsar }: un segundo botón al final
-//   salir:      lo que pregunta «Salir» si ya hay algo respondido
-//   alSalir:    qué hacer al salir (p. ej. volver a Hoy)
-//
-// Cada pregunta tiene:
-//   clave:     dónde se guarda la respuesta (respuestas.nombre…)
-//   texto:     lo que dice Méntor (o una función que lo escribe con lo ya
-//              respondido)
-//   tipo:      cómo se responde: "texto", "parrafo", "numero", "opciones",
-//              "dias", "fecha", "icono" o "lista"
-//   cuando:    (si la tiene) función que dice si hay que hacer la pregunta
-//   opciones:  (en las de tipo "opciones") los botones, o una función que
-//              los devuelve; cada uno puede tener su «cuando»
-//   ejemplo:   (en las de escribir) el texto gris del campo
-//   inicial:   (en las de escribir) lo que sale ya escrito
-//   unidad:    (en las de número) lo que va detrás: «pasos», «kg»…
-//   decimales: (en las de número) true si admite decimales, como 72,5
-//   largo:     (en las de escribir) cuántas letras como mucho (40 si no)
-//   mostrar:   (si la tiene) función que escribe la respuesta en su burbuja
-//   vacio:     si se puede dejar sin responder, lo que se ve entonces
-//   saltar:    true para que salga un botón con el texto de «vacio»
-//   validar:   (si la tiene) función que devuelve el fallo, o "" si está bien
-
-// La conversación que se está teniendo.
-let conversacionActual = null;
-
-// Lo respondido hasta ahora: { nombre: "Leer", medida: "casilla", … }
-let respuestas = {};
-
-// Clave de la respuesta que se está cambiando (null si ninguna).
-let respuestaEditada = null;
-
-// Temporizador de «Méntor está escribiendo…» (para poder cancelarlo).
-let temporizadorMentor = null;
-
-// «Salve, Joel.» si el perfil tiene nombre; si no, «Salve.».
-function salve() {
-  if (perfil.nombre) {
-    return "Salve, " + perfil.nombre + ".";
-  }
-  return "Salve.";
-}
-
-// Busca una pregunta de la conversación por su clave.
-function preguntaDe(clave) {
-  return conversacionActual.preguntas.find(function (pregunta) {
-    return pregunta.clave === clave;
-  });
-}
-
-// Si «algo» es una función, la llama con lo respondido; si no, lo devuelve
-// tal cual. Sirve para los textos que cambian según las respuestas.
-function segunRespuestas(algo) {
-  if (typeof algo === "function") {
-    return algo(respuestas);
-  }
-  return algo;
-}
-
-// Las opciones de una pregunta (pueden venir de una función, como la lista
-// de hábitos de las metas).
-function opcionesDe(pregunta) {
-  return segunRespuestas(pregunta.opciones);
-}
-
-// ¿Hay que hacer esta pregunta (o mostrar esta opción)? Sí, si no tiene
-// «cuando» o si su «cuando» dice que sí.
-function hayQue(algo) {
-  return !algo.cuando || algo.cuando(respuestas);
-}
-
-// Borra las respuestas que ya no valen: las de preguntas que ya no tocan y
-// las opciones que ya no se pueden elegir (p. ej. «Unas veces por semana»
-// si se cambia a templanza). Va en orden, así lo que depende de una
-// respuesta borrada también se borra.
-function limpiarRespuestas() {
-  conversacionActual.preguntas.forEach(function (pregunta) {
-    const valor = respuestas[pregunta.clave];
-    if (valor === undefined) {
-      return;
-    }
-
-    if (!hayQue(pregunta)) {
-      delete respuestas[pregunta.clave];
-    } else if (pregunta.tipo === "opciones") {
-      const sigueValiendo = opcionesDe(pregunta).some(function (opcion) {
-        return opcion.valor === valor && hayQue(opcion);
-      });
-      if (!sigueValiendo) {
-        delete respuestas[pregunta.clave];
-      }
-    }
-  });
-}
+// ---------- Piezas comunes ----------
 
 // Convierte lo escrito en un número. Con decimales, la coma vale como punto
 // (72,5 → 72.5); sin decimales, los puntos y comas de los miles se quitan
@@ -1634,126 +1581,6 @@ function fechaLarga(clave) {
   });
 }
 
-// Texto de mi respuesta en su burbuja: «Todos los días», «10.000 pasos»…
-function textoRespuesta(pregunta, valor) {
-  if (valor === "" && pregunta.vacio !== undefined) {
-    return pregunta.vacio;
-  }
-
-  if (pregunta.mostrar) {
-    return pregunta.mostrar(valor);
-  }
-
-  if (pregunta.tipo === "opciones") {
-    const opcion = opcionesDe(pregunta).find(function (o) {
-      return o.valor === valor;
-    });
-    return opcion.texto;
-  }
-
-  if (pregunta.tipo === "numero") {
-    const unidad = segunRespuestas(pregunta.unidad) || "";
-    return (valor.toLocaleString("es-ES") + " " + unidad).trim();
-  }
-
-  if (pregunta.tipo === "dias") {
-    return valor
-      .map(function (numero) {
-        return letrasDias[numero];
-      })
-      .join(" · ");
-  }
-
-  if (pregunta.tipo === "lista") {
-    return valor.join("\n");
-  }
-
-  if (pregunta.tipo === "fecha") {
-    return fechaLarga(valor);
-  }
-
-  if (pregunta.tipo === "icono") {
-    return datosIcono(valor).corto;
-  }
-
-  return valor;
-}
-
-// Burbuja de Méntor, a la izquierda, con su cara (el dibujo #mentor de
-// index.html) al lado.
-function burbujaMentor(texto) {
-  const burbuja = document.createElement("p");
-  burbuja.classList.add("burbuja", "burbuja-mentor");
-  burbuja.innerHTML =
-    '<svg class="mentor-cara" viewBox="0 0 40 40" aria-hidden="true"><use href="#mentor"></use></svg>';
-  burbuja.append(texto);
-  return burbuja;
-}
-
-// Burbuja con mi respuesta, a la derecha. Es un botón: al tocarla, Méntor
-// vuelve a hacer esa pregunta para cambiar la respuesta.
-function burbujaMia(pregunta, valor) {
-  const burbuja = document.createElement("button");
-  burbuja.type = "button";
-  burbuja.classList.add("burbuja", "burbuja-mia");
-  burbuja.title = "Cambiar esta respuesta";
-
-  if (pregunta.tipo === "icono") {
-    burbuja.append(crearIcono(valor));
-  }
-  burbuja.append(textoRespuesta(pregunta, valor));
-
-  burbuja.addEventListener("click", function () {
-    respuestaEditada = pregunta.clave;
-    dibujarConversacion(false);
-  });
-  return burbuja;
-}
-
-// La pregunta respondida que va justo antes de «pregunta» (la que cambia
-// el botón «Atrás»). Con pregunta = null, la última respondida.
-function preguntaAnterior(pregunta) {
-  const preguntas = conversacionActual.preguntas;
-  let anterior = null;
-  for (let i = 0; i < preguntas.length; i++) {
-    const otra = preguntas[i];
-    if (otra === pregunta) {
-      break;
-    }
-    if (hayQue(otra) && respuestas[otra.clave] !== undefined) {
-      anterior = otra;
-    }
-  }
-  return anterior;
-}
-
-// Los botones de abajo: «Atrás» (vuelve a la pregunta anterior; en la
-// primera no sale) y «Salir».
-function crearAtrasYSalir(pregunta) {
-  const fila = document.createElement("div");
-  fila.classList.add("mentor-acciones");
-
-  const anterior = preguntaAnterior(pregunta);
-  if (anterior) {
-    const atras = document.createElement("button");
-    atras.type = "button";
-    atras.textContent = "‹ Atrás";
-    atras.addEventListener("click", function () {
-      respuestaEditada = anterior.clave;
-      dibujarConversacion(false);
-    });
-    fila.append(atras);
-  }
-
-  const salir = document.createElement("button");
-  salir.type = "button";
-  salir.textContent = "Salir";
-  salir.addEventListener("click", salirDeConversacion);
-  fila.append(salir);
-
-  return fila;
-}
-
 // Crea un botón con su clase y lo que hace al pulsarlo.
 function crearBoton(texto, clase, alPulsar) {
   const boton = document.createElement("button");
@@ -1764,1021 +1591,18 @@ function crearBoton(texto, clase, alPulsar) {
   return boton;
 }
 
-// La forma de responder a una pregunta: botones, días, iconos, una lista o
-// un campo para escribir. Si ya estaba respondida (al cambiarla), sale lo
-// de antes.
-function crearControles(pregunta) {
-  const zona = document.createElement("div");
-  zona.classList.add("mentor-respuesta");
-
-  // Aquí sale el fallo si la respuesta no vale
-  const error = document.createElement("p");
-  error.classList.add("mentor-error");
-
-  const anterior = respuestas[pregunta.clave];
-
-  // Comprueba la respuesta y, si vale, la guarda; si no, explica por qué.
-  // Si se puede dejar vacía (vacio), vacía siempre vale
-  function enviar(valor) {
-    if (valor === "" && pregunta.vacio !== undefined) {
-      responder(pregunta, "");
-      return;
-    }
-    if (pregunta.validar) {
-      const fallo = pregunta.validar(valor);
-      if (fallo !== "") {
-        error.textContent = fallo;
-        return;
-      }
-    }
-    responder(pregunta, valor);
-  }
-
-  if (pregunta.tipo === "opciones") {
-    // Un botón por opción (solo las que tocan); la de antes, marcada
-    const botones = document.createElement("div");
-    botones.classList.add("mentor-opciones");
-
-    opcionesDe(pregunta).forEach(function (opcion) {
-      if (!hayQue(opcion)) {
-        return;
-      }
-      const boton = document.createElement("button");
-      boton.type = "button";
-      boton.textContent = opcion.texto;
-      if (opcion.valor === anterior) {
-        boton.classList.add("elegida");
-      }
-      boton.addEventListener("click", function () {
-        enviar(opcion.valor);
-      });
-      botones.append(boton);
-    });
-
-    zona.append(botones);
-  } else if (pregunta.tipo === "dias") {
-    // Los siete círculos de los días (los mismos de la ventana de editar)
-    // y el botón «Listo»
-    const caja = document.createElement("div");
-    caja.classList.add("habito-dias");
-    const elegidos = anterior || [];
-
-    [1, 2, 3, 4, 5, 6, 0].forEach(function (numero) {
-      const dia = document.createElement("label");
-      const casilla = document.createElement("input");
-      casilla.type = "checkbox";
-      casilla.value = numero;
-      casilla.checked = elegidos.includes(numero);
-      dia.append(casilla, letrasDias[numero]);
-      caja.append(dia);
-    });
-
-    const listo = crearBoton("Listo", "boton-principal", function () {
-      const dias = [];
-      caja.querySelectorAll("input:checked").forEach(function (casilla) {
-        dias.push(Number(casilla.value));
-      });
-      enviar(dias);
-    });
-
-    zona.append(caja, listo);
-  } else if (pregunta.tipo === "icono") {
-    // Los diez iconos; sale marcado el propuesto y basta con tocar uno
-    const caja = document.createElement("div");
-    caja.classList.add("selector-iconos");
-    const propuesto =
-      anterior || sugerirIcono(respuestas.nombre, respuestas.medida);
-    crearSelectorIconos(caja, "icono-mentor", propuesto, enviar);
-    zona.append(caja);
-  } else if (pregunta.tipo === "lista") {
-    // Una lista que se va llenando: se escribe un elemento, «Añadir», y al
-    // final «Listo». Cada elemento tiene su × para quitarlo
-    const elementos = (anterior || []).slice(); // slice: una copia de la lista
-    const lista = document.createElement("ol");
-    lista.classList.add("mentor-lista");
-
-    function dibujarLista() {
-      lista.innerHTML = "";
-      elementos.forEach(function (texto, posicion) {
-        const item = document.createElement("li");
-        item.textContent = texto;
-        const quitar = crearBoton("×", "mentor-quitar", function () {
-          elementos.splice(posicion, 1);
-          dibujarLista();
-        });
-        quitar.setAttribute("aria-label", "Quitar «" + texto + "»");
-        item.append(quitar);
-        lista.append(item);
-      });
-      lista.hidden = elementos.length === 0;
-    }
-    dibujarLista();
-
-    const formulario = document.createElement("form");
-    formulario.classList.add("mentor-escribir");
-    const campo = document.createElement("input");
-    campo.type = "text";
-    campo.maxLength = pregunta.largo || 80;
-    campo.placeholder = segunRespuestas(pregunta.ejemplo) || "";
-    const anadir = document.createElement("button");
-    anadir.type = "submit";
-    anadir.classList.add("boton-secundario");
-    anadir.textContent = "Añadir";
-    formulario.append(campo, anadir);
-
-    formulario.addEventListener("submit", function (evento) {
-      evento.preventDefault();
-      const texto = campo.value.trim();
-      if (texto !== "") {
-        elementos.push(texto);
-        campo.value = "";
-        error.textContent = "";
-        dibujarLista();
-      }
-      campo.focus();
-    });
-
-    const listo = crearBoton("Listo", "boton-principal", function () {
-      // Si quedó algo escrito sin añadir, también cuenta
-      const pendiente = campo.value.trim();
-      if (pendiente !== "") {
-        elementos.push(pendiente);
-      }
-      enviar(elementos.slice());
-    });
-
-    zona.append(lista, formulario, listo);
-  } else {
-    // Texto, párrafo, número o fecha: un campo para escribir y «Enviar».
-    // Va en un <form> para que también se envíe con la tecla Intro.
-    // noValidate: que el navegador no frene el envío por su cuenta; así
-    // contesta Méntor con su propio mensaje
-    const formulario = document.createElement("form");
-    formulario.classList.add("mentor-escribir");
-    formulario.noValidate = true;
-
-    let campo;
-    if (pregunta.tipo === "parrafo") {
-      // Un párrafo: un cuadro de varias líneas (Intro hace una línea nueva)
-      campo = document.createElement("textarea");
-      campo.rows = 3;
-      formulario.classList.add("mentor-parrafo");
-    } else {
-      campo = document.createElement("input");
-      if (pregunta.tipo === "fecha") {
-        campo.type = "date";
-        campo.max = hoy;
-      } else {
-        // Los números también van en un campo de texto: así se puede
-        // escribir «10.000» o «72,5». inputMode elige el teclado del móvil
-        campo.type = "text";
-        if (pregunta.tipo === "numero" && pregunta.decimales) {
-          campo.inputMode = "decimal";
-        } else if (pregunta.tipo === "numero") {
-          campo.inputMode = "numeric";
-        }
-      }
-    }
-    campo.maxLength = pregunta.largo || 40;
-    campo.placeholder = segunRespuestas(pregunta.ejemplo) || "";
-
-    if (anterior !== undefined && anterior !== "") {
-      campo.value = anterior;
-    } else {
-      campo.value = segunRespuestas(pregunta.inicial) || "";
-    }
-
-    formulario.append(campo);
-
-    // En los números, la unidad detrás: «10000 pasos», «72 kg»
-    const unidad = segunRespuestas(pregunta.unidad);
-    if (pregunta.tipo === "numero" && unidad) {
-      const textoUnidad = document.createElement("span");
-      textoUnidad.classList.add("mentor-unidad");
-      textoUnidad.textContent = unidad;
-      formulario.append(textoUnidad);
-    }
-
-    const boton = document.createElement("button");
-    boton.type = "submit";
-    boton.classList.add("boton-principal");
-    boton.textContent = "Enviar";
-    formulario.append(boton);
-
-    formulario.addEventListener("submit", function (evento) {
-      evento.preventDefault();
-      let valor = campo.value.trim();
-      if (pregunta.tipo === "numero" && valor !== "") {
-        valor = leerNumero(valor, pregunta.decimales);
-      }
-      enviar(valor);
-    });
-
-    zona.append(formulario);
-  }
-
-  // Botón para no responder («Prefiero no decirlo»)
-  if (pregunta.saltar) {
-    zona.append(
-      crearBoton(pregunta.vacio, "mentor-saltar", function () {
-        enviar("");
-      }),
-    );
-  }
-
-  zona.append(error, crearAtrasYSalir(pregunta));
-  return zona;
-}
-
-// El resumen final: la tarjeta que da la conversación y sus botones.
-function crearResumen() {
-  const zona = document.createElement("div");
-  zona.classList.add("mentor-respuesta");
-  const datos = conversacionActual.resumen();
-
-  // La tarjeta: icono (si tiene) y nombre arriba, las líneas debajo
-  const tarjeta = document.createElement("div");
-  tarjeta.classList.add("mentor-resumen");
-
-  const cabecera = document.createElement("p");
-  cabecera.classList.add("mentor-resumen-nombre");
-  if (datos.icono) {
-    cabecera.append(crearIcono(datos.icono));
-  }
-  cabecera.append(datos.nombre);
-  tarjeta.append(cabecera);
-
-  datos.lineas.forEach(function (linea) {
-    const fila = document.createElement("p");
-    fila.textContent = linea;
-    tarjeta.append(fila);
-  });
-
-  zona.append(
-    tarjeta,
-    crearBoton(
-      conversacionActual.boton,
-      "boton-principal",
-      conversacionActual.alTerminar,
-    ),
-  );
-
-  const otro = conversacionActual.otroBoton;
-  if (otro) {
-    zona.append(crearBoton(otro.texto, "boton-secundario", otro.alPulsar));
-  }
-
-  zona.append(crearAtrasYSalir(null));
-  return zona;
-}
-
-// Baja la página hasta el final de la conversación.
-function bajarAlFinal() {
-  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-}
-
-// Dibuja la conversación: el saludo, lo ya respondido en burbujas y la
-// pregunta que toca con su forma de responder (o el resumen, si ya está
-// todo). animar: true para que lo nuevo salga tras «Méntor está
-// escribiendo…» (un instante).
-function dibujarConversacion(animar) {
-  clearTimeout(temporizadorMentor);
-  const conversacion = document.getElementById("conversacion");
-  conversacion.innerHTML = "";
-
-  // El saludo: uno o varios mensajes (Array.isArray: ¿es una lista?)
-  let saludo = segunRespuestas(conversacionActual.saludo);
-  if (!Array.isArray(saludo)) {
-    saludo = [saludo];
-  }
-  saludo.forEach(function (texto) {
-    conversacion.append(burbujaMentor(texto));
-  });
-
-  // Las preguntas que tocan, en orden, hasta la primera sin responder (o la
-  // que se está cambiando)
-  const preguntas = conversacionActual.preguntas;
-  let actual = null;
-  for (let i = 0; i < preguntas.length; i++) {
-    const pregunta = preguntas[i];
-    if (!hayQue(pregunta)) {
-      continue;
-    }
-
-    const valor = respuestas[pregunta.clave];
-    if (valor === undefined || pregunta.clave === respuestaEditada) {
-      actual = pregunta;
-      break;
-    }
-    conversacion.append(
-      burbujaMentor(segunRespuestas(pregunta.texto)),
-      burbujaMia(pregunta, valor),
-    );
-  }
-
-  // Lo último: la pregunta que toca o, si no queda ninguna, el resumen
-  let mensaje;
-  let controles;
-  if (actual) {
-    mensaje = segunRespuestas(actual.texto);
-    controles = crearControles(actual);
-  } else {
-    mensaje = segunRespuestas(conversacionActual.cierre);
-    controles = crearResumen();
-  }
-
-  // Muestra el mensaje y la forma de responder. En el PC, además, deja el
-  // cursor en el campo de escribir (en el móvil no: abriría el teclado)
-  function mostrarFinal() {
-    conversacion.append(burbujaMentor(mensaje), controles);
-    bajarAlFinal();
-    const campo = controles.querySelector(
-      "textarea, input:not([type=checkbox]):not([type=radio])",
-    );
-    if (campo && !window.matchMedia("(pointer: coarse)").matches) {
-      campo.focus();
-    }
-  }
-
-  const sinMovimiento = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
-  if (!animar || sinMovimiento) {
-    mostrarFinal();
-    return;
-  }
-
-  // «Méntor está escribiendo…»: tres puntos un instante (350 milisegundos)
-  const escribiendo = burbujaMentor("");
-  escribiendo.classList.add("escribiendo");
-  escribiendo.setAttribute("aria-label", "Méntor está escribiendo");
-  // insertAdjacentHTML añade los tres puntos al final, sin borrar la cara
-  escribiendo.insertAdjacentHTML(
-    "beforeend",
-    "<span></span><span></span><span></span>",
-  );
-  conversacion.append(escribiendo);
-  bajarAlFinal();
-
-  temporizadorMentor = setTimeout(function () {
-    escribiendo.remove();
-    mostrarFinal();
-  }, 350);
-}
-
-// Guarda una respuesta y sigue con la conversación.
-function responder(pregunta, valor) {
-  respuestas[pregunta.clave] = valor;
-  respuestaEditada = null;
-  limpiarRespuestas();
-  dibujarConversacion(true);
-}
-
-// Empieza una conversación desde cero.
-function abrirConversacion(conversacion) {
-  conversacionActual = conversacion;
-  respuestas = {};
-  respuestaEditada = null;
-  mostrarPantalla("mentor");
-  dibujarConversacion(true);
-}
-
-// ¿Se está en medio de una conversación con algo ya respondido?
-function conversacionEmpezada() {
-  return (
-    document.body.classList.contains("conversando") &&
-    Object.keys(respuestas).length > 0
-  );
-}
-
-// «Salir»: si ya hay algo respondido, pregunta antes. Luego hace lo que
-// diga la conversación (alSalir).
-async function salirDeConversacion() {
-  if (conversacionEmpezada()) {
-    const salir = await preguntar(conversacionActual.salir, "Salir", "Seguir");
-    if (!salir) {
-      return;
-    }
-  }
-  clearTimeout(temporizadorMentor);
-  respuestas = {};
-  conversacionActual.alSalir();
-}
-
 // ==========================================================================
-// 9. MÉNTOR · HÁBITO NUEVO
-// Las preguntas para crear un hábito y lo que pasa al terminar. «+ Nuevo
-// hábito» (en Hoy) abre esta conversación.
-// ==========================================================================
-
-// Las preguntas, en orden (cómo se escribe cada una: bloque 8).
-const preguntasHabito = [
-  {
-    clave: "nombre",
-    texto: "¿Qué hábito quieres construir?",
-    tipo: "texto",
-    ejemplo: "Leer, correr, meditar…",
-    validar: function (valor) {
-      if (valor === "") {
-        return "Dime al menos cómo se llama.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "medida",
-    texto: function (r) {
-      return (
-        "«" + r.nombre + "», buen propósito. ¿Cómo sabrás que lo has cumplido?"
-      );
-    },
-    tipo: "opciones",
-    opciones: [
-      { valor: "casilla", texto: "Lo marco como hecho" },
-      { valor: "cantidad", texto: "Con una cantidad" },
-      { valor: "abstencion", texto: "Es algo que quiero dejar" },
-    ],
-  },
-  {
-    clave: "limite",
-    texto: "¿Es un mínimo que alcanzar o un máximo que no pasar?",
-    tipo: "opciones",
-    cuando: function (r) {
-      return r.medida === "cantidad";
-    },
-    opciones: [
-      { valor: "minimo", texto: "Al menos (p. ej. 10.000 pasos)" },
-      { valor: "maximo", texto: "Como mucho (p. ej. 300 minutos)" },
-    ],
-  },
-  {
-    clave: "unidad",
-    texto: "¿En qué lo mides?",
-    tipo: "texto",
-    ejemplo: "pasos, páginas, minutos…",
-    vacio: "Sin unidad",
-    cuando: function (r) {
-      return r.medida === "cantidad";
-    },
-  },
-  {
-    clave: "objetivo",
-    texto: function (r) {
-      if (r.limite === "maximo") {
-        return "¿Cuál es el máximo de cada día?";
-      }
-      return "¿Cuál es tu objetivo de cada día?";
-    },
-    tipo: "numero",
-    unidad: function (r) {
-      return r.unidad;
-    },
-    ejemplo: function (r) {
-      if (r.limite === "maximo") {
-        return "300";
-      }
-      return "10000";
-    },
-    cuando: function (r) {
-      return r.medida === "cantidad";
-    },
-    validar: function (valor) {
-      if (!(valor > 0)) {
-        return "Necesito un número mayor que 0.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "frecuencia",
-    texto: function (r) {
-      if (r.medida === "abstencion") {
-        return "¿Qué días cuentan?";
-      }
-      return "¿Cada cuánto toca?";
-    },
-    tipo: "opciones",
-    opciones: [
-      { valor: "diario", texto: "Todos los días" },
-      { valor: "dias", texto: "Días concretos" },
-      {
-        valor: "semanal",
-        texto: "Unas veces por semana",
-        // La templanza cuenta los días: no puede ser «unas veces por semana»
-        cuando: function (r) {
-          return r.medida !== "abstencion";
-        },
-      },
-    ],
-  },
-  {
-    clave: "dias",
-    texto: "¿Qué días?",
-    tipo: "dias",
-    cuando: function (r) {
-      return r.frecuencia === "dias";
-    },
-    validar: function (valor) {
-      if (valor.length === 0) {
-        return "Elige al menos un día.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "vecesSemana",
-    texto: "¿Cuántas veces por semana?",
-    tipo: "opciones",
-    cuando: function (r) {
-      return r.frecuencia === "semanal";
-    },
-    opciones: [
-      { valor: 1, texto: "1 vez" },
-      { valor: 2, texto: "2 veces" },
-      { valor: 3, texto: "3 veces" },
-      { valor: 4, texto: "4 veces" },
-      { valor: 5, texto: "5 veces" },
-      { valor: 6, texto: "6 veces" },
-    ],
-  },
-  {
-    clave: "inicio",
-    texto:
-      "¿Desde qué día lo cuento? Si ya llevas unos días sin hacerlo, elige el primero.",
-    tipo: "fecha",
-    inicial: function () {
-      return hoy;
-    },
-    mostrar: function (valor) {
-      if (valor === hoy) {
-        return "Desde hoy";
-      }
-      return "Desde el " + fechaLarga(valor);
-    },
-    cuando: function (r) {
-      return r.medida === "abstencion";
-    },
-    validar: function (valor) {
-      if (valor === "" || valor > hoy) {
-        return "Elige hoy o un día que ya haya pasado.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "comodin",
-    texto:
-      "¿Quieres un comodín? Es un día libre por semana que no rompe la racha.",
-    tipo: "opciones",
-    cuando: function (r) {
-      return r.medida !== "abstencion" && r.frecuencia !== "semanal";
-    },
-    opciones: [
-      { valor: true, texto: "Sí, con comodín" },
-      { valor: false, texto: "No, sin comodín" },
-    ],
-  },
-  {
-    clave: "icono",
-    texto: function (r) {
-      const propuesto = datosIcono(sugerirIcono(r.nombre, r.medida));
-      return (
-        "Por último, su símbolo. Te propongo " +
-        propuesto.nombre +
-        ", pero elige el que quieras."
-      );
-    },
-    tipo: "icono",
-  },
-];
-
-// El hábito que sale de las respuestas, con solo las propiedades que necesita.
-function habitoDesdeRespuestas() {
-  const nuevo = {
-    id: "h" + Date.now(),
-    nombre: respuestas.nombre,
-    icono: respuestas.icono,
-    frecuencia: respuestas.frecuencia,
-    medida: respuestas.medida,
-    inicio: hoy,
-  };
-
-  if (nuevo.frecuencia === "dias") {
-    nuevo.dias = respuestas.dias;
-  }
-  if (nuevo.frecuencia === "semanal") {
-    nuevo.vecesSemana = respuestas.vecesSemana;
-  }
-  if (nuevo.medida === "cantidad") {
-    nuevo.objetivo = respuestas.objetivo;
-    nuevo.unidad = respuestas.unidad;
-    nuevo.limite = respuestas.limite;
-  }
-  if (nuevo.medida === "abstencion") {
-    nuevo.inicio = respuestas.inicio;
-  }
-  if (respuestas.comodin !== undefined) {
-    nuevo.comodin = respuestas.comodin;
-  }
-
-  return nuevo;
-}
-
-// La tarjeta del resumen: cómo queda el hábito.
-function resumenHabito() {
-  const habito = habitoDesdeRespuestas();
-  const lineas = [];
-
-  if (habito.medida === "cantidad") {
-    let texto = "Al menos ";
-    if (habito.limite === "maximo") {
-      texto = "Como mucho ";
-    }
-    lineas.push(
-      (
-        texto +
-        habito.objetivo.toLocaleString("es-ES") +
-        " " +
-        habito.unidad
-      ).trim(),
-    );
-  } else if (habito.medida === "abstencion") {
-    lineas.push("Templanza: cuento los días sin hacerlo");
-  } else {
-    lineas.push("Se marca como hecho");
-  }
-
-  if (habito.frecuencia === "dias") {
-    lineas.push("Los días " + textoRespuesta(preguntaDe("dias"), habito.dias));
-  } else if (habito.frecuencia === "semanal") {
-    lineas.push(
-      textoRespuesta(preguntaDe("vecesSemana"), habito.vecesSemana) +
-        " por semana",
-    );
-  } else {
-    lineas.push("Todos los días");
-  }
-
-  if (habito.medida === "abstencion") {
-    lineas.push(textoRespuesta(preguntaDe("inicio"), habito.inicio));
-  }
-
-  if (habito.comodin) {
-    lineas.push("Con comodín");
-  }
-
-  return { icono: habito.icono, nombre: habito.nombre, lineas: lineas };
-}
-
-// «Crear hábito»: lo guarda y vuelve a Hoy, donde su ficha brilla un momento.
-function crearHabito() {
-  const nuevo = habitoDesdeRespuestas();
-  habitos.push(nuevo);
-  guardarHabitos();
-
-  respuestas = {};
-  habitoRecienCreado = nuevo.id;
-  mostrarPantalla("hoy");
-  actualizarTodo();
-}
-
-// La conversación del hábito nuevo (qué es cada cosa: bloque 8).
-const conversacionHabito = {
-  saludo: function () {
-    return salve() + " Vamos a dar forma a tu nuevo hábito, paso a paso.";
-  },
-  preguntas: preguntasHabito,
-  cierre: "Así queda tu hábito. Si quieres cambiar algo, toca tu respuesta.",
-  resumen: resumenHabito,
-  boton: "Crear hábito",
-  alTerminar: crearHabito,
-  salir: "¿Salir sin crear el hábito?",
-  alSalir: function () {
-    mostrarPantalla("hoy");
-  },
-};
-
-// El botón «+ Nuevo hábito» de Hoy abre la conversación.
-document
-  .getElementById("boton-nuevo-habito")
-  .addEventListener("click", function () {
-    abrirConversacion(conversacionHabito);
-  });
-
-// ==========================================================================
-// 10. MÉNTOR · META NUEVA
-// Las preguntas para crear una meta y lo que pasa al terminar. «+ Nueva
-// meta» (en Metas) abre esta conversación. Editarla después, en la ventana
-// de editar meta (bloque 18).
-// ==========================================================================
-
-// Las preguntas, en orden (cómo se escribe cada una: bloque 8).
-const preguntasMeta = [
-  {
-    clave: "titulo",
-    texto: "¿Qué quieres conseguir?",
-    tipo: "texto",
-    largo: 60,
-    ejemplo: "Correr una media maratón…",
-    validar: function (valor) {
-      if (valor === "") {
-        return "Dime qué quieres conseguir.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "area",
-    texto: function (r) {
-      return (
-        "«" + r.titulo + "». Una gran obra. ¿A qué parte de tu vida pertenece?"
-      );
-    },
-    tipo: "opciones",
-    opciones: [
-      { valor: "Hábitos", texto: "Hábitos" },
-      { valor: "Salud", texto: "Salud" },
-      { valor: "Carrera", texto: "Carrera" },
-      { valor: "Finanzas", texto: "Finanzas" },
-      { valor: "Hobbies", texto: "Hobbies" },
-      { valor: "Social", texto: "Social" },
-    ],
-  },
-  {
-    clave: "habito",
-    texto: "¿Qué hábito te acerca a ella cada día?",
-    tipo: "opciones",
-    // Solo si ya hay hábitos
-    cuando: function () {
-      return habitos.length > 0;
-    },
-    // Una opción por hábito y, al final, «Ninguno» (valor "")
-    opciones: function () {
-      const lista = habitos.map(function (habito) {
-        return { valor: habito.id, texto: habito.nombre };
-      });
-      lista.push({ valor: "", texto: "Ninguno" });
-      return lista;
-    },
-  },
-  {
-    clave: "pasos",
-    texto:
-      "Toda gran obra se levanta piedra a piedra. Escribe los pasos que te llevarán hasta ella, de uno en uno, y pulsa «Listo» al terminar.",
-    tipo: "lista",
-    ejemplo: "Un paso…",
-    validar: function (valor) {
-      if (valor.length === 0) {
-        return "Añade al menos un paso.";
-      }
-      return "";
-    },
-  },
-];
-
-// Índice (posición en «metas») de la meta que Méntor acaba de crear: su
-// tarjeta brilla un momento.
-let metaRecienCreada = null;
-
-// La tarjeta del resumen: cómo queda la meta.
-function resumenMeta() {
-  const lineas = [respuestas.area];
-  if (respuestas.habito) {
-    lineas.push("Impulsada por: " + nombreHabito(respuestas.habito));
-  }
-  lineas.push(
-    "Pasos:\n" +
-      respuestas.pasos
-        .map(function (paso, posicion) {
-          return posicion + 1 + ". " + paso;
-        })
-        .join("\n"),
-  );
-  return { icono: null, nombre: respuestas.titulo, lineas: lineas };
-}
-
-// «Crear meta»: la guarda y vuelve a Metas, donde su tarjeta brilla.
-function crearMeta() {
-  const pasos = respuestas.pasos.map(function (texto) {
-    return { texto: texto, completado: false };
-  });
-
-  metas.push({
-    titulo: respuestas.titulo,
-    area: respuestas.area,
-    habito: respuestas.habito || "",
-    pasos: pasos,
-  });
-  guardarMetas();
-
-  respuestas = {};
-  metaRecienCreada = metas.length - 1;
-  mostrarPantalla("metas");
-  actualizarTodo();
-}
-
-// La conversación de la meta nueva (qué es cada cosa: bloque 8).
-const conversacionMeta = {
-  saludo: function () {
-    return salve() + " Pensemos juntos en tu próxima meta.";
-  },
-  preguntas: preguntasMeta,
-  cierre: "Así queda tu meta. Si quieres cambiar algo, toca tu respuesta.",
-  resumen: resumenMeta,
-  boton: "Crear meta",
-  alTerminar: crearMeta,
-  salir: "¿Salir sin crear la meta?",
-  alSalir: function () {
-    mostrarPantalla("metas");
-  },
-};
-
-// El botón «+ Nueva meta» de Metas abre la conversación.
-document
-  .getElementById("boton-nueva-meta")
-  .addEventListener("click", function () {
-    abrirConversacion(conversacionMeta);
-  });
-
-// ==========================================================================
-// 11. MÉNTOR · BIENVENIDA
-// La primera vez que se abre Ergon (sin datos), Méntor se presenta, pregunta
-// lo básico para el perfil (todo opcional) y propone el primer hábito.
-// ==========================================================================
-
-// Las preguntas, en orden (cómo se escribe cada una: bloque 8).
-const preguntasBienvenida = [
-  {
-    clave: "nombre",
-    texto: "Para empezar, ¿cómo te llamas?",
-    tipo: "texto",
-    ejemplo: "Tu nombre",
-    vacio: "Prefiero no decirlo",
-    saltar: true,
-  },
-  {
-    clave: "nacimiento",
-    texto: function (r) {
-      let texto = "¿Cuándo naciste?";
-      if (r.nombre) {
-        texto = "Encantado, " + r.nombre + ". " + texto;
-      }
-      return texto;
-    },
-    tipo: "fecha",
-    vacio: "Prefiero no decirlo",
-    saltar: true,
-    validar: function (valor) {
-      if (valor > hoy) {
-        return "Esa fecha aún no ha llegado.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "altura",
-    texto: "¿Cuánto mides, en centímetros?",
-    tipo: "numero",
-    unidad: "cm",
-    ejemplo: "175",
-    vacio: "Prefiero no decirlo",
-    saltar: true,
-    validar: function (valor) {
-      if (!(valor >= 50 && valor <= 250)) {
-        return "Escribe tu altura en centímetros, p. ej. 175.";
-      }
-      return "";
-    },
-  },
-  {
-    clave: "peso",
-    texto:
-      "¿Y cuánto pesas hoy, en kilos? Lo apuntaré con la fecha, para que veas cómo cambia.",
-    tipo: "numero",
-    unidad: "kg",
-    decimales: true,
-    ejemplo: "72,5",
-    vacio: "Prefiero no decirlo",
-    saltar: true,
-    validar: function (valor) {
-      if (!(valor >= 20 && valor <= 400)) {
-        return "Escribe tu peso en kilos, p. ej. 72,5.";
-      }
-      return "";
-    },
-  },
-];
-
-// ¿Toca la bienvenida? Solo la primera vez: sin perfil guardado, sin
-// hábitos y sin metas (en un móvil que ya tiene datos, nunca).
-function tocaBienvenida() {
-  return (
-    localStorage.getItem("ergon-perfil") === null &&
-    habitos.length === 0 &&
-    metas.length === 0
-  );
-}
-
-// Guarda en el perfil lo respondido (lo que se dejó vacío, no se guarda).
-function guardarPerfilDeBienvenida() {
-  if (respuestas.nombre) {
-    perfil.nombre = respuestas.nombre;
-  }
-  if (respuestas.nacimiento) {
-    perfil.nacimiento = respuestas.nacimiento;
-  }
-  if (respuestas.altura) {
-    perfil.altura = respuestas.altura;
-  }
-  if (respuestas.peso) {
-    perfil.pesos = [{ fecha: hoy, kilos: respuestas.peso }];
-  }
-  guardarPerfil();
-}
-
-// La tarjeta del resumen: el perfil tal como queda.
-function resumenBienvenida() {
-  const lineas = [];
-  if (respuestas.nacimiento) {
-    lineas.push(
-      "Nacimiento: " +
-        fechaLarga(respuestas.nacimiento) +
-        " (" +
-        edadDe(respuestas.nacimiento) +
-        " años)",
-    );
-  }
-  if (respuestas.altura) {
-    lineas.push("Altura: " + respuestas.altura + " cm");
-  }
-  if (respuestas.peso) {
-    lineas.push("Peso: " + respuestas.peso.toLocaleString("es-ES") + " kg");
-  }
-  if (lineas.length === 0) {
-    lineas.push("Sin datos por ahora: puedes añadirlos cuando quieras.");
-  }
-  return {
-    icono: null,
-    nombre: respuestas.nombre || "Tu perfil",
-    lineas: lineas,
-  };
-}
-
-// La conversación de bienvenida (qué es cada cosa: bloque 8).
-const conversacionBienvenida = {
-  saludo: function () {
-    const frases = [
-      "Salve. Soy Méntor, y te acompañaré en Ergon.",
-      "Ergon viene del griego ἔργον, «la obra»: lo que uno construye con su trabajo de cada día. Aquí irás levantando la tuya con hábitos, metas y un poco de filosofía.",
-    ];
-    if (hayNube()) {
-      frases.push(
-        "¿Ya usas Ergon en otro dispositivo? Pulsa «Salir» y entra en tu cuenta, en Archivo: tus datos llegarán solos.",
-      );
-    }
-    return frases;
-  },
-  preguntas: preguntasBienvenida,
-  cierre:
-    "Todo listo. Puedes cambiarlo cuando quieras en Archivo, en tu perfil. ¿Construimos tu primer hábito?",
-  resumen: resumenBienvenida,
-  boton: "Crear mi primer hábito",
-  alTerminar: function () {
-    guardarPerfilDeBienvenida();
-    abrirConversacion(conversacionHabito);
-  },
-  otroBoton: {
-    texto: "Empezar sin hábitos",
-    alPulsar: function () {
-      guardarPerfilDeBienvenida();
-      respuestas = {};
-      mostrarPantalla("hoy");
-      actualizarTodo();
-    },
-  },
-  salir: "¿Saltar la bienvenida? Podrás rellenar tu perfil en Archivo.",
-  // Al saltarla se guarda el perfil vacío, para que no vuelva a salir
-  alSalir: function () {
-    guardarPerfil();
-    mostrarPantalla("hoy");
-    actualizarTodo();
-  },
-};
-
-// ==========================================================================
-// 12. RITUALES DE MAÑANA Y DE NOCHE
-// Por la mañana, la intención del día y cómo he dormido (a mano o con lo
-// que llega de Salud, bloque 31). Por la noche, el recordatorio de escribir
-// en el diario de papel (desde el 22 oct, sin las preguntas de Séneca).
+// 8. HOY · SUEÑO DE ANOCHE
+// Por la mañana, en Hoy, cómo he dormido: la tarjeta para apuntar la noche
+// (a mano o con lo que llega de Salud, bloque 24) o, si ya está, una línea
+// que la recuerda. (Hasta el 1 ene 2027 había también la intención del día
+// y el diario de la noche: ahora van en el diario de papel.)
 // ==========================================================================
 
 // La mañana empieza a las 4 y la noche, a las 20. De madrugada (antes de las
 // 4) todavía es la noche del día anterior. Cambia estas horas si quieres.
 const horaManana = 4;
 const horaNoche = 20;
-
-// ¿Se está cambiando la intención? (al tocarla para corregirla)
-let cambiandoIntencion = false;
 
 // ¿Es de noche? (de las 20 a las 4)
 function esDeNoche() {
@@ -2802,68 +1626,6 @@ function crearParrafo(texto, clase) {
   parrafo.classList.add(clase);
   parrafo.textContent = texto;
   return parrafo;
-}
-
-// La tarjeta de la mañana: «¿Qué quieres que hoy no se te escape?» con un
-// campo, «Guardar» y «Hoy no». escrito: lo que ya había en el campo (para
-// no perderlo si la pantalla se vuelve a dibujar mientras se escribe).
-function tarjetaManana(ritual, escrito) {
-  const tarjeta = document.createElement("form");
-  tarjeta.classList.add("ritual", "ritual-intencion");
-
-  let saludo = "Buenos días";
-  if (new Date().getHours() >= 14) {
-    saludo = "Buenas tardes";
-  }
-  if (perfil.nombre) {
-    saludo = saludo + ", " + perfil.nombre;
-  }
-
-  const campo = document.createElement("input");
-  campo.type = "text";
-  campo.maxLength = 120;
-  campo.placeholder = "Una sola frase…";
-  campo.value = ritual.intencion || "";
-  if (escrito) {
-    campo.value = escrito;
-  }
-
-  const fila = document.createElement("div");
-  fila.classList.add("ritual-fila");
-  const guardar = document.createElement("button");
-  guardar.type = "submit";
-  guardar.classList.add("boton-principal");
-  guardar.textContent = "Guardar";
-  fila.append(campo, guardar);
-
-  // «Hoy no»: se guarda una intención vacía y la tarjeta no vuelve hoy
-  const hoyNo = crearBoton("Hoy no", "ritual-hoy-no", function () {
-    ritual.intencion = "";
-    cambiandoIntencion = false;
-    guardarRitual(ritual);
-  });
-
-  tarjeta.append(
-    crearParrafo("Intención del día", "ritual-titulo"),
-    crearParrafo(
-      saludo + ". ¿Qué quieres que hoy no se te escape?",
-      "ritual-texto",
-    ),
-    fila,
-    hoyNo,
-  );
-
-  tarjeta.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    if (campo.value.trim() === "") {
-      return;
-    }
-    ritual.intencion = campo.value.trim();
-    cambiandoIntencion = false;
-    guardarRitual(ritual);
-  });
-
-  return tarjeta;
 }
 
 // Un campo de hora con su nombre delante («Me acosté [23:40]»).
@@ -2923,7 +1685,7 @@ function tarjetaSueno(ritual, dia, horas) {
 
   tarjeta.append(crearParrafo("Sueño de anoche", "ritual-titulo"), filaHoras);
 
-  // En el iPhone con el atajo (bloque 31): traer la noche de Salud en vez
+  // En el iPhone con el atajo (bloque 24): traer la noche de Salud en vez
   // de escribir las horas
   if (atajoSaludAqui()) {
     tarjeta.append(enlaceAtajoSalud());
@@ -2962,7 +1724,7 @@ function botonHoyNoSueno(ritual) {
   });
 }
 
-// La tarjeta del sueño cuando la noche ya ha llegado de Salud (bloque 31)
+// La tarjeta del sueño cuando la noche ya ha llegado de Salud (bloque 24)
 // pero falta decir cómo dormiste: las horas, ya puestas, y los tres
 // botones. «Cambiar las horas» abre su ventana.
 function tarjetaSuenoSalud(ritual, dia, noche) {
@@ -3009,40 +1771,8 @@ function tarjetaSuenoSalud(ritual, dia, noche) {
   return tarjeta;
 }
 
-// La tarjeta de la noche: escribir en el diario antes de dormir, con la
-// intención de la mañana (si la hay) por si ayuda, y «Ya lo he escrito».
-function tarjetaNoche(ritual) {
-  const tarjeta = document.createElement("div");
-  tarjeta.classList.add("ritual", "ritual-noche");
-
-  tarjeta.append(
-    crearParrafo("Diario de la noche", "ritual-titulo"),
-    crearParrafo(
-      "Antes de dormir, escribe en tu diario lo que piensas.",
-      "ritual-texto",
-    ),
-  );
-
-  if (ritual.intencion) {
-    tarjeta.append(
-      crearParrafo(
-        "Tu intención de hoy era: «" + ritual.intencion + "»",
-        "ritual-recuerdo",
-      ),
-    );
-  }
-
-  tarjeta.append(
-    crearBoton("Ya lo he escrito", "boton-principal", function () {
-      ritual.examen = true;
-      guardarRitual(ritual);
-    }),
-  );
-
-  return tarjeta;
-}
-
-// Guarda el ritual del día y vuelve a dibujar los rituales.
+// Guarda el ritual del día (en él se apunta el «Hoy no» de la tarjeta del
+// sueño) y vuelve a dibujar la tarjeta.
 function guardarRitual(ritual) {
   rituales[diaDelRitual()] = ritual;
   guardarRituales(diaDelRitual());
@@ -3058,15 +1788,13 @@ function valorEnRituales(caja, selector) {
   return "";
 }
 
-// Dibuja lo que toca según la hora: por la mañana, la tarjeta de la
-// intención (o la intención ya escrita) y la del sueño (o lo que dormí); por
-// la noche, la del diario (hasta que digo que ya lo he escrito).
+// Dibuja el sueño de anoche (solo por la mañana): la tarjeta para apuntarlo
+// o, si ya está, la línea que lo recuerda.
 function mostrarRituales() {
   const caja = document.getElementById("ritual");
 
-  // Lo que se estaba escribiendo (al marcar un hábito, todo se vuelve a
-  // dibujar y se perdería)
-  const escrito = valorEnRituales(caja, ".ritual-intencion input");
+  // Las horas que se estaban escribiendo (al marcar un hábito, todo se
+  // vuelve a dibujar y se perderían)
   const horas = {
     acostarse: valorEnRituales(caja, '.ritual-sueno [name="acostarse"]'),
     levantarse: valorEnRituales(caja, '.ritual-sueno [name="levantarse"]'),
@@ -3077,27 +1805,8 @@ function mostrarRituales() {
   const ritual = rituales[dia] || {};
 
   if (esDeNoche()) {
-    if (!ritual.examen) {
-      caja.append(tarjetaNoche(ritual));
-    }
-    caja.hidden = caja.children.length === 0;
+    caja.hidden = true;
     return;
-  }
-
-  if (ritual.intencion === undefined || cambiandoIntencion) {
-    caja.append(tarjetaManana(ritual, escrito));
-  } else if (ritual.intencion !== "") {
-    // La intención ya escrita, como recordatorio. Al tocarla, se cambia
-    const linea = crearBoton(
-      "Intención de hoy: «" + ritual.intencion + "»",
-      "recordatorio",
-      function () {
-        cambiandoIntencion = true;
-        mostrarRituales();
-      },
-    );
-    linea.title = "Cambiar la intención";
-    caja.append(linea);
   }
 
   // El sueño de anoche: si ya está (y se ha dicho cómo dormí), como
@@ -3125,412 +1834,7 @@ function mostrarRituales() {
 }
 
 // ==========================================================================
-// 13. REVISIÓN SEMANAL
-// El domingo (o el lunes, si se pasó), Méntor repasa la semana con sus
-// datos y hace tres preguntas. El propósito que sale se recuerda en Hoy
-// toda la semana siguiente, y las revisiones se pueden releer en Archivo.
-// ==========================================================================
-
-// La semana que se está revisando (el texto de su lunes).
-let semanaRevisada = null;
-
-// ¿Se ha dejado la revisión para luego? (hasta que se vuelve a abrir la app)
-let revisionAplazada = false;
-
-// El lunes de la semana que toca revisar: el domingo, la de hoy; el lunes,
-// la que acaba de terminar. Los demás días, ninguna (null).
-function semanaARevisar() {
-  const ahora = new Date();
-  if (ahora.getDay() === 0) {
-    return lunesDe(ahora).toLocaleDateString("en-CA");
-  }
-  if (ahora.getDay() === 1) {
-    const ayer = new Date(ahora);
-    ayer.setDate(ayer.getDate() - 1);
-    return lunesDe(ayer).toLocaleDateString("en-CA");
-  }
-  return null;
-}
-
-// El lunes de 7 días antes de otro lunes ("2026-10-19" → "2026-10-12").
-function lunesAnterior(clave) {
-  const lunes = new Date(clave + "T00:00");
-  lunes.setDate(lunes.getDate() - 7);
-  return lunes.toLocaleDateString("en-CA");
-}
-
-// El propósito que salió de la revisión de la semana anterior a «clave»
-// ("" si no hubo).
-function propositoAnterior(clave) {
-  const revision = revisiones[lunesAnterior(clave)];
-  if (revision && revision.proposito) {
-    return revision.proposito;
-  }
-  return "";
-}
-
-// Los datos de una semana (la que empieza el lunes «clave»), hasta hoy: los
-// días perfectos, cómo le ha ido a cada hábito y las metas conseguidas.
-function datosDeLaSemana(clave) {
-  const lunes = new Date(clave + "T00:00");
-  const domingo = new Date(lunes);
-  domingo.setDate(domingo.getDate() + 6);
-  const claveDomingo = domingo.toLocaleDateString("en-CA");
-
-  // Días vividos y días perfectos (todo cumplido, en oro en el mosaico)
-  let vividos = 0;
-  let perfectos = 0;
-  const fecha = new Date(lunes);
-  for (let i = 0; i < 7; i++) {
-    if (fecha.toLocaleDateString("en-CA") <= hoy) {
-      vividos++;
-      if (nivelDelDia(fecha) === 3) {
-        perfectos++;
-      }
-    }
-    fecha.setDate(fecha.getDate() + 1);
-  }
-
-  // Cada hábito: cuántas veces se cumplió de las que tocaba
-  const porHabito = [];
-  habitos.forEach(function (habito) {
-    let hechos = 0;
-    let tocan = 0;
-
-    if (habito.frecuencia === "semanal") {
-      // Los semanales: las veces hechas de las que tocaban (sin pasarse)
-      tocan = reglasEn(habito, claveDomingo).vecesSemana;
-      hechos = Math.min(vecesEnSemana(habito, lunes), tocan);
-    } else {
-      const dia = new Date(lunes);
-      for (let i = 0; i < 7; i++) {
-        const claveDia = dia.toLocaleDateString("en-CA");
-        const reglas = reglasEn(habito, claveDia);
-        if (claveDia <= hoy && tocaEn(reglas, dia)) {
-          tocan++;
-          if (estaCumplido(reglas, registro[claveDia] || {})) {
-            hechos++;
-          }
-        }
-        dia.setDate(dia.getDate() + 1);
-      }
-    }
-
-    if (tocan > 0) {
-      porHabito.push({ nombre: habito.nombre, hechos: hechos, tocan: tocan });
-    }
-  });
-
-  // Las metas cuya victoria cayó en esta semana
-  const victorias = [];
-  metas.forEach(function (meta) {
-    if (
-      meta.victoria &&
-      meta.victoria >= clave &&
-      meta.victoria <= claveDomingo
-    ) {
-      victorias.push(meta.titulo);
-    }
-  });
-
-  return {
-    vividos: vividos,
-    perfectos: perfectos,
-    porHabito: porHabito,
-    victorias: victorias,
-  };
-}
-
-// Lo que dice Méntor al empezar: el saludo y los datos de la semana.
-function saludoRevision() {
-  const datos = datosDeLaSemana(semanaRevisada);
-  const frases = [salve() + " Cerremos juntos la semana."];
-
-  let dias = " días perfectos";
-  if (datos.perfectos === 1) {
-    dias = " día perfecto";
-  }
-  frases.push(
-    "Esta semana has tenido " +
-      datos.perfectos +
-      dias +
-      " de " +
-      datos.vividos +
-      ", con todas tus disciplinas cumplidas.",
-  );
-
-  // El hábito más constante y el que más ha costado (por proporción)
-  if (datos.porHabito.length > 0) {
-    let mejor = datos.porHabito[0];
-    let peor = datos.porHabito[0];
-    datos.porHabito.forEach(function (h) {
-      if (h.hechos / h.tocan > mejor.hechos / mejor.tocan) {
-        mejor = h;
-      }
-      if (h.hechos / h.tocan < peor.hechos / peor.tocan) {
-        peor = h;
-      }
-    });
-
-    if (
-      mejor === peor ||
-      mejor.hechos / mejor.tocan === peor.hechos / peor.tocan
-    ) {
-      if (peor.hechos === peor.tocan) {
-        frases.push(
-          "Has cumplido todos tus hábitos cada vez que tocaban. Así se levanta una obra.",
-        );
-      }
-    } else {
-      frases.push(
-        "Lo más constante: " +
-          mejor.nombre +
-          " (" +
-          mejor.hechos +
-          " de " +
-          mejor.tocan +
-          "). Lo que más te ha costado: " +
-          peor.nombre +
-          " (" +
-          peor.hechos +
-          " de " +
-          peor.tocan +
-          ").",
-      );
-    }
-  }
-
-  if (datos.victorias.length === 1) {
-    frases.push(
-      "Y has conseguido una meta: «" +
-        datos.victorias[0] +
-        "». Merece su laurel.",
-    );
-  } else if (datos.victorias.length > 1) {
-    frases.push(
-      "Y has conseguido " +
-        datos.victorias.length +
-        " metas: «" +
-        datos.victorias.join("», «") +
-        "».",
-    );
-  }
-
-  const proposito = propositoAnterior(semanaRevisada);
-  if (proposito) {
-    frases.push("La semana pasada te propusiste: «" + proposito + "».");
-  }
-
-  return frases;
-}
-
-// Las preguntas, en orden (cómo se escribe cada una: bloque 8).
-const preguntasRevision = [
-  {
-    clave: "cumplido",
-    texto: "¿Lo has cumplido?",
-    tipo: "opciones",
-    // Solo si la semana pasada hubo propósito
-    cuando: function () {
-      return propositoAnterior(semanaRevisada) !== "";
-    },
-    opciones: [
-      { valor: "Sí", texto: "Sí" },
-      { valor: "A medias", texto: "A medias" },
-      { valor: "No", texto: "No" },
-    ],
-  },
-  {
-    clave: "bien",
-    texto: "¿Qué ha ido bien esta semana?",
-    tipo: "parrafo",
-    largo: 300,
-    vacio: "Sin respuesta",
-  },
-  {
-    clave: "costado",
-    texto: "¿Y qué te ha costado más? Si sabes por qué, dímelo también.",
-    tipo: "parrafo",
-    largo: 300,
-    vacio: "Sin respuesta",
-  },
-  {
-    clave: "proposito",
-    texto:
-      "Para terminar, un propósito para la semana que viene: una sola frase, algo que harás distinto.",
-    tipo: "texto",
-    largo: 120,
-    ejemplo: "Acostarme antes de medianoche…",
-    vacio: "Sin propósito",
-  },
-];
-
-// «Semana del 12 de octubre»
-function nombreSemana(clave) {
-  return (
-    "Semana del " +
-    new Date(clave + "T00:00").toLocaleDateString("es-ES", {
-      day: "numeric",
-      month: "long",
-    })
-  );
-}
-
-// Una línea del resumen: «Ha ido bien: …» (o «Sin respuesta»).
-function lineaRevision(titulo, clave) {
-  return titulo + ": " + textoRespuesta(preguntaDe(clave), respuestas[clave]);
-}
-
-// La tarjeta del resumen: lo respondido.
-function resumenRevision() {
-  const lineas = [];
-  if (respuestas.cumplido !== undefined) {
-    lineas.push(lineaRevision("Propósito anterior", "cumplido"));
-  }
-  lineas.push(
-    lineaRevision("Ha ido bien", "bien"),
-    lineaRevision("Ha costado", "costado"),
-    lineaRevision("Propósito", "proposito"),
-  );
-  return { icono: null, nombre: nombreSemana(semanaRevisada), lineas: lineas };
-}
-
-// «Guardar revisión»: guarda lo respondido y los datos de la semana.
-function guardarRevision() {
-  const datos = datosDeLaSemana(semanaRevisada);
-  revisiones[semanaRevisada] = {
-    fecha: hoy,
-    cumplido: respuestas.cumplido || "",
-    bien: respuestas.bien,
-    costado: respuestas.costado,
-    proposito: respuestas.proposito,
-    perfectos: datos.perfectos,
-    vividos: datos.vividos,
-  };
-  guardarRevisiones(semanaRevisada);
-
-  respuestas = {};
-  mostrarPantalla("hoy");
-  actualizarTodo();
-}
-
-// La conversación de la revisión (qué es cada cosa: bloque 8).
-const conversacionRevision = {
-  saludo: saludoRevision,
-  preguntas: preguntasRevision,
-  cierre: "Así queda tu revisión. Si quieres cambiar algo, toca tu respuesta.",
-  resumen: resumenRevision,
-  boton: "Guardar revisión",
-  alTerminar: guardarRevision,
-  salir: "¿Salir sin guardar la revisión?",
-  alSalir: function () {
-    mostrarPantalla("hoy");
-  },
-};
-
-// Empieza la revisión de la semana que toca.
-function abrirRevision() {
-  semanaRevisada = semanaARevisar();
-  abrirConversacion(conversacionRevision);
-}
-
-// En Hoy: el propósito de esta semana (si lo hay) y, el domingo y el lunes,
-// la tarjeta para empezar la revisión (si aún no está hecha).
-function mostrarRevisionEnHoy() {
-  const caja = document.getElementById("revision-hoy");
-  caja.innerHTML = "";
-
-  const esteLunes = lunesDe(new Date()).toLocaleDateString("en-CA");
-  const proposito = propositoAnterior(esteLunes);
-  if (proposito) {
-    caja.append(
-      crearParrafo(
-        "Propósito de la semana: «" + proposito + "»",
-        "recordatorio",
-      ),
-    );
-  }
-
-  const clave = semanaARevisar();
-  if (clave && !revisiones[clave] && habitos.length > 0 && !revisionAplazada) {
-    const tarjeta = document.createElement("div");
-    tarjeta.classList.add("ritual", "ritual-revision");
-
-    let texto =
-      "Es domingo: buen momento para mirar atrás y decidir cómo será la semana que viene.";
-    if (new Date().getDay() === 1) {
-      texto =
-        "Ayer acabó la semana y aún no la has revisado. ¿La miramos juntos?";
-    }
-
-    const botones = document.createElement("div");
-    botones.classList.add("ritual-fila");
-    botones.append(
-      crearBoton("Empezar con Méntor", "boton-principal", abrirRevision),
-      crearBoton("Ahora no", "ritual-hoy-no", function () {
-        revisionAplazada = true;
-        mostrarRevisionEnHoy();
-      }),
-    );
-
-    tarjeta.append(
-      crearParrafo("Revisión de la semana", "ritual-titulo"),
-      crearParrafo(texto, "ritual-texto"),
-      botones,
-    );
-    caja.append(tarjeta);
-  }
-
-  caja.hidden = caja.children.length === 0;
-}
-
-// En Archivo: las revisiones guardadas, de la más nueva a la más antigua.
-// Cada una se abre al tocarla (<details>).
-function mostrarRevisiones() {
-  const lista = document.getElementById("lista-revisiones");
-  lista.innerHTML = "";
-
-  // Object.keys: las claves (los lunes); sort las ordena y reverse les da
-  // la vuelta, para que la más nueva vaya primero
-  const semanas = Object.keys(revisiones).sort().reverse();
-
-  semanas.forEach(function (clave) {
-    const revision = revisiones[clave];
-    const detalles = document.createElement("details");
-    detalles.classList.add("revision");
-
-    const resumen = document.createElement("summary");
-    let dias = " días perfectos";
-    if (revision.perfectos === 1) {
-      dias = " día perfecto";
-    }
-    resumen.textContent =
-      nombreSemana(clave) + " · " + revision.perfectos + dias;
-    detalles.append(resumen);
-
-    // Cada línea: [título, respuesta]. Las vacías salen con «—»
-    const partes = [];
-    if (revision.cumplido) {
-      partes.push(["Propósito anterior cumplido", revision.cumplido]);
-    }
-    partes.push(["Ha ido bien", revision.bien]);
-    partes.push(["Ha costado", revision.costado]);
-    partes.push(["Propósito", revision.proposito]);
-
-    partes.forEach(function (parte) {
-      detalles.append(
-        crearParrafo(parte[0] + ": " + (parte[1] || "—"), "revision-linea"),
-      );
-    });
-
-    lista.append(detalles);
-  });
-
-  document.getElementById("seccion-revisiones").hidden = semanas.length === 0;
-}
-
-// ==========================================================================
-// 14. SEMANA
+// 9. SEMANA
 // Los siete días de esta semana, con el dios de cada día y lo cumplido.
 // ==========================================================================
 
@@ -3635,8 +1939,19 @@ function mostrarHistorial() {
   }
 }
 
+// «Semana del 12 de octubre»
+function nombreSemana(clave) {
+  return (
+    "Semana del " +
+    new Date(clave + "T00:00").toLocaleDateString("es-ES", {
+      day: "numeric",
+      month: "long",
+    })
+  );
+}
+
 // ==========================================================================
-// 15. CONSTANCIA
+// 10. CONSTANCIA
 // Cuántas veces se ha cumplido cada hábito en los últimos 30 días.
 // ==========================================================================
 
@@ -3752,7 +2067,7 @@ function mostrarConstancia() {
 }
 
 // ==========================================================================
-// 16. MOSAICO DEL MES
+// 11. MOSAICO DEL MES
 // Cada día es una tesela que se colorea según lo cumplido; los perfectos, en oro.
 // ==========================================================================
 
@@ -3921,11 +2236,15 @@ document.getElementById("mes-siguiente").addEventListener("click", function () {
 });
 
 // ==========================================================================
-// 17. METAS · TARJETAS
+// 12. METAS · TARJETAS
 // Objetivos divididos en pasos. Las cumplidas pasan a «Laureles», con su
-// corona y el día de la victoria. Las metas nuevas se crean con Méntor
-// (bloque 10).
+// corona y el día de la victoria. Las metas nuevas se crean con «+ Nueva
+// meta», en su ventana (bloque 13).
 // ==========================================================================
+
+// Índice (posición en «metas») de la meta recién creada: su
+// tarjeta brilla un momento.
+let metaRecienCreada = null;
 
 // ¿Está cumplida la meta? Sí, si todos sus pasos están hechos.
 // every: ¿lo cumplen todos? (some, en cambio, pregunta si alguno).
@@ -3977,7 +2296,7 @@ function mostrarMetas() {
       tarjeta.classList.add("cumplida");
     }
 
-    // La que acaba de crear Méntor brilla un momento
+    // La recién creada brilla un momento
     if (posicion === metaRecienCreada) {
       tarjeta.classList.add("recien-creada");
     }
@@ -4131,9 +2450,9 @@ function mostrarMetas() {
 }
 
 // ==========================================================================
-// 18. METAS · VENTANA DE EDITAR META
-// El lápiz de cada tarjeta abre esta ventana para cambiar la meta o
-// borrarla. (Las nuevas se crean con Méntor, bloque 10.)
+// 13. METAS · VENTANA DE LA META
+// «+ Nueva meta» la abre vacía para crear una; el lápiz de cada tarjeta, con
+// sus datos, para cambiarla o borrarla.
 // ==========================================================================
 
 // Piezas de la ventana.
@@ -4143,7 +2462,7 @@ const selectHabito = document.getElementById("meta-habito");
 const campoPasos = document.getElementById("meta-pasos");
 const errorMeta = document.getElementById("meta-error");
 
-// La meta que se está editando.
+// La meta que se está editando (null: se está creando una nueva).
 let metaEditada = null;
 
 // Rellena el desplegable de hábitos para vincular la meta.
@@ -4158,10 +2477,35 @@ function rellenarSelectHabitos() {
   });
 }
 
-// Abre la ventana con los datos de la meta. Los pasos van uno por línea.
+// «+ Nueva meta» (en Metas): la ventana vacía.
+function abrirVentanaMetaNueva() {
+  metaEditada = null;
+  rellenarSelectHabitos();
+  document.getElementById("meta-titulo-ventana").textContent = "Nueva meta";
+  document.getElementById("meta-nota").hidden = true;
+  document.getElementById("meta-eliminar").hidden = true;
+
+  document.getElementById("meta-titulo").value = "";
+  document.getElementById("meta-area").value = "Hábitos";
+  selectHabito.value = "";
+  campoPasos.value = "";
+
+  errorMeta.textContent = "";
+  ventanaMeta.showModal();
+}
+
+document
+  .getElementById("boton-nueva-meta")
+  .addEventListener("click", abrirVentanaMetaNueva);
+
+// Abre la ventana con los datos de la meta (el lápiz). Los pasos van uno
+// por línea.
 function abrirVentanaMeta(meta) {
   metaEditada = meta;
   rellenarSelectHabitos();
+  document.getElementById("meta-titulo-ventana").textContent = "Editar meta";
+  document.getElementById("meta-nota").hidden = false;
+  document.getElementById("meta-eliminar").hidden = false;
 
   document.getElementById("meta-titulo").value = meta.titulo;
   document.getElementById("meta-area").value = meta.area;
@@ -4177,7 +2521,8 @@ function abrirVentanaMeta(meta) {
 }
 
 // Al pulsar «Guardar»: cada línea del texto es un paso (hace falta al menos
-// uno). Los pasos que se quedan igual conservan si estaban hechos.
+// uno). Crea la meta o la cambia; al cambiarla, los pasos que se quedan
+// igual conservan si estaban hechos.
 formMeta.addEventListener("submit", function (event) {
   event.preventDefault();
 
@@ -4200,7 +2545,8 @@ formMeta.addEventListener("submit", function (event) {
 
     // ¿Ya existía este paso? Entonces sigue hecho (o sin hacer) como estaba
     let completado = false;
-    const antiguo = metaEditada.pasos.find(function (paso) {
+    const pasosDeAntes = metaEditada ? metaEditada.pasos : [];
+    const antiguo = pasosDeAntes.find(function (paso) {
       return paso.texto === texto;
     });
     if (antiguo) {
@@ -4214,12 +2560,18 @@ formMeta.addEventListener("submit", function (event) {
     return;
   }
 
-  const estabaCumplida = metaCumplida(metaEditada);
-  metaEditada.titulo = titulo;
-  metaEditada.area = area;
-  metaEditada.habito = habito;
-  metaEditada.pasos = pasos;
-  apuntarVictoria(metaEditada, estabaCumplida);
+  if (metaEditada === null) {
+    // Una nueva: al final de la lista, y su tarjeta brilla un momento
+    metas.push({ titulo: titulo, area: area, habito: habito, pasos: pasos });
+    metaRecienCreada = metas.length - 1;
+  } else {
+    const estabaCumplida = metaCumplida(metaEditada);
+    metaEditada.titulo = titulo;
+    metaEditada.area = area;
+    metaEditada.habito = habito;
+    metaEditada.pasos = pasos;
+    apuntarVictoria(metaEditada, estabaCumplida);
+  }
 
   guardarMetas();
   mostrarMetas();
@@ -4251,10 +2603,9 @@ document.getElementById("meta-cancelar").addEventListener("click", function () {
 cerrarAlTocarFuera(ventanaMeta);
 
 // ==========================================================================
-// 19. PERFIL
+// 14. PERFIL
 // En Archivo: nombre, edad, altura y peso, con el historial del peso. Se
-// cambia en la ventana de perfil. Todo es opcional. Lo que necesiten los
-// consejeros más adelante, lo preguntarán ellos.
+// cambia en la ventana de perfil. Todo es opcional.
 // ==========================================================================
 
 // Piezas de la ventana de perfil.
@@ -4495,7 +2846,7 @@ document
 cerrarAlTocarFuera(ventanaPerfil);
 
 // ==========================================================================
-// 20. COPIA DE SEGURIDAD Y EMPEZAR DE CERO
+// 15. COPIA DE SEGURIDAD Y EMPEZAR DE CERO
 // Descargar todos los datos en un archivo y restaurarlos después. Ergon
 // recuerda el día de la última copia y avisa si hace una semana o más.
 // «Borrar todos mis datos» los borra para empezar de cero.
@@ -4516,8 +2867,7 @@ const claves = [
 
 // El día de la última copia se guarda aparte, en «ergon-ultima-copia»: no
 // va dentro de la copia porque es de este dispositivo. Los recordatorios
-// tampoco van, ni los de los consejeros: son ajustes, no datos (y ya los
-// guarda la nube).
+// tampoco van: son ajustes, no datos (y ya los guarda la nube).
 
 // Junta los datos en un archivo .json y lo descarga.
 function descargarCopia() {
@@ -4637,7 +2987,7 @@ document
       localStorage.setItem("ergon-ultima-copia", copia.fecha);
 
       // Con la cuenta unida, la copia sustituirá también lo de la nube
-      // (bloque 22, sustituirNube)
+      // (bloque 17, sustituirNube)
       if (localStorage.getItem("ergon-usuario-nube")) {
         localStorage.setItem("ergon-sustituir-nube", "sí");
       }
@@ -4649,8 +2999,8 @@ document
   });
 
 // Lo que se queda al empezar de cero: la cuenta, los ajustes (los
-// recordatorios y lo que ven los consejeros, iguales en todos los
-// dispositivos) y lo que es de este dispositivo (los avisos, la casilla del
+// recordatorios, iguales en todos los dispositivos, y los de los consejeros
+// de antes) y lo que es de este dispositivo (los avisos, la casilla del
 // atajo de Salud, el día de la última copia…). Estos son los ajustes que
 // también están en la nube.
 const ajustesQueSeQuedan = ["ergon-recordatorios", "ergon-consejeros"];
@@ -4659,7 +3009,7 @@ const ajustesQueSeQuedan = ["ergon-recordatorios", "ergon-consejeros"];
 // copia (claves) y lo que se guardó aparte al traer los de la cuenta.
 // Antes ofrece descargar una copia y pregunta si seguro. Con la cuenta
 // unida, borra primero en la nube y, solo si eso va bien, aquí. Al acabar
-// recarga la app: como ya no hay datos, Méntor da la bienvenida otra vez.
+// recarga la app, que empieza vacía.
 async function borrarTodo() {
   const unido = localStorage.getItem("ergon-usuario-nube");
 
@@ -4712,7 +3062,7 @@ async function borrarTodo() {
 // Vacía en la nube todas mis filas menos las de los ajustes. No se borran:
 // se ponen a null (valor: null), como al borrar una conversación, y así
 // mis otros dispositivos, al sincronizar, borran también lo suyo. Mientras
-// tanto no se sincroniza (borrandoTodo, bloque 22): así no se sube nada de
+// tanto no se sincroniza (borrandoTodo, bloque 17): así no se sube nada de
 // lo de antes encima. Devuelve true si ha ido bien; si no, lo explica y
 // todo se queda como estaba.
 async function borrarDeLaNube() {
@@ -4783,7 +3133,7 @@ document
   .addEventListener("click", borrarTodo);
 
 // ==========================================================================
-// 21. NUBE · CUENTA
+// 16. NUBE · CUENTA
 // Entrar en la cuenta de Supabase con email y contraseña. Supabase es el
 // servidor: guarda los datos en una base de datos (tabla «datos») y solo
 // deja ver a cada usuario sus propias filas. Aquí se habla con él con
@@ -4950,7 +3300,6 @@ function cerrarSesionAqui(olvidar) {
   }
   mostrarCuenta();
   mostrarSalud();
-  mostrarCharlas();
 }
 
 // Piezas de la sección Cuenta (en Archivo).
@@ -4992,10 +3341,8 @@ formEntrar.addEventListener("submit", async function (evento) {
   errorEntrar.textContent = "";
   formEntrar.reset();
   mostrarCuenta();
-  mostrarCharlas();
-  // Después de sincronizar, lo de los recordatorios, los consejeros y Salud
-  // (bloques 23, 24 y 31)
-  sincronizar().then(revisarAvisos).then(revisarConsejeros).then(revisarSalud);
+  // Después de sincronizar, lo de los recordatorios y Salud (bloques 18 y 24)
+  sincronizar().then(revisarAvisos).then(revisarSalud);
 });
 
 // «Salir»: pregunta, quita los avisos de este dispositivo (si los tenía),
@@ -5031,11 +3378,10 @@ document
 // Dibuja la sección Cuenta: el formulario para entrar o, si ya se ha
 // entrado, el email y cómo va la sincronización. También el puntito de la
 // barra de arriba (verde: todo subido; bronce: hay cambios esperando;
-// terracota: algo ha fallado) y las secciones Recordatorios y Consejeros,
-// que solo se ven con la cuenta abierta.
+// terracota: algo ha fallado) y la sección Recordatorios, que solo se ve con
+// la cuenta abierta.
 function mostrarCuenta() {
   mostrarRecordatorios();
-  mostrarConsejeros();
   const seccion = document.getElementById("seccion-cuenta");
   const punto = document.getElementById("estado-nube");
   seccion.hidden = !hayNube();
@@ -5090,14 +3436,55 @@ function mostrarCuenta() {
   punto.title = estado.textContent;
 }
 
+// Llama a una función de Supabase (p. ej. «salud», bloque 24)
+// con el pase de la sesión. Si dice que no, su explicación (en castellano)
+// pasa a ser el mensaje del error.
+async function llamarALaFuncion(nombre, cuerpo) {
+  try {
+    return await peticion("POST", "/functions/v1/" + nombre, cuerpo);
+  } catch (error) {
+    // peticion avisa de los fallos como «servidor 429: {"error": "…"}»
+    const partes = /^servidor (\d+): ([\s\S]*)$/.exec(error.message);
+    if (!partes) {
+      throw error;
+    }
+    let explicacion = "";
+    try {
+      explicacion = JSON.parse(partes[2]).error || "";
+    } catch (otroError) {
+      // No era JSON: se queda sin explicación
+    }
+    if (explicacion === "" && partes[1] === "404") {
+      explicacion = "Falta desplegar la función «" + nombre + "» en Supabase.";
+    }
+    if (explicacion === "") {
+      explicacion = "El servidor ha fallado (" + partes[1] + ").";
+    }
+    throw new Error(explicacion);
+  }
+}
+
+// Un error al llamar a una función, convertido en mensaje para la sección
+// (los del servidor ya vienen explicados). Lo usa «Sueño desde Salud»
+// (bloque 24).
+function textoErrorFuncion(error) {
+  if (error.message === "sesion") {
+    return "Tu sesión ha caducado: vuelve a entrar.";
+  }
+  if (error instanceof TypeError) {
+    return "Sin conexión. Prueba otra vez cuando tengas internet.";
+  }
+  return error.message;
+}
+
 // ==========================================================================
-// 22. NUBE · SINCRONIZAR
+// 17. NUBE · SINCRONIZAR
 // Cómo se mantienen iguales los datos del móvil y del ordenador.
 // - En la nube, cada dato es una fila con su «clave»: "ergon-habitos",
 //   "ergon-metas", "ergon-perfil", "ergon-recordatorios", "ergon-consejeros",
 //   "ritual:2026-10-16",
-//   "revision:2026-10-12", "conversacion:c1760700000000" (una por
-//   conversación con Méntor), "sueno:2026-10-16" (una por noche),
+//   "revision:2026-10-12", "conversacion:c1760700000000" (las de los
+//   consejeros de antes), "sueno:2026-10-16" (una por noche),
 //   "entreno:e1760700000000" (una por entreno) y, del registro, una fila
 //   por hábito y día: "registro:2026-10-16:h123".
 //   Así, marcar hábitos distintos en dos dispositivos no se pisa.
@@ -5115,7 +3502,7 @@ let pendientes = JSON.parse(localStorage.getItem("ergon-pendientes")) || {};
 let sincronizando = false;
 let repetirSincronizacion = false;
 
-// ¿Se están borrando todos los datos (bloque 20)? Entonces no se sincroniza.
+// ¿Se están borrando todos los datos (bloque 15)? Entonces no se sincroniza.
 let borrandoTodo = false;
 
 // El último fallo, para mostrarlo en Cuenta ("" si todo fue bien).
@@ -5618,7 +4005,7 @@ document
   });
 
 // ==========================================================================
-// 23. RECORDATORIOS
+// 18. RECORDATORIOS
 // Avisos en el móvil a la hora elegida, aunque Ergon esté cerrada. No los
 // envía la app sino el servidor (la función «recordatorios» de Supabase, en
 // supabase/functions): por eso hace falta la cuenta.
@@ -5632,34 +4019,38 @@ document
 //   si quedan hábitos sin marcar) y lo envía. sw.js lo enseña.
 // ==========================================================================
 
-// Los cuatro recordatorios, en el orden en que se ven: su nombre en los
-// ajustes, su título, cuándo avisa y la hora de siempre.
+// Los recordatorios, en el orden en que se ven: su nombre en los ajustes,
+// su título, cuándo avisa y la hora de siempre. Desde el 1 ene 2027 solo
+// queda el de los hábitos sin marcar.
 const tiposRecordatorio = [
-  {
-    tipo: "manana",
-    nombre: "Intención de la mañana",
-    cuando: "Si aún no la has escrito.",
-    hora: "08:00",
-  },
   {
     tipo: "habitos",
     nombre: "Hábitos sin marcar",
     cuando: "Los que te queden por hoy.",
     hora: "21:00",
   },
-  {
-    tipo: "noche",
-    nombre: "Diario de la noche",
-    cuando: "Si aún no lo has escrito.",
-    hora: "22:30",
-  },
-  {
-    tipo: "domingo",
-    nombre: "Revisión del domingo",
-    cuando: "Si aún no has repasado la semana.",
-    hora: "18:00",
-  },
 ];
+
+// Los recordatorios que había antes (intención de la mañana, diario de la
+// noche y revisión del domingo). Al abrir la app, después de sincronizar,
+// se apagan en los ajustes, que suben a la nube: así el servidor deja de
+// enviarlos.
+const recordatoriosAntiguos = ["manana", "noche", "domingo"];
+
+// Apaga los recordatorios antiguos que sigan encendidos (una sola vez: luego
+// ya están apagados).
+function apagarRecordatoriosAntiguos() {
+  let cambiado = false;
+  recordatoriosAntiguos.forEach(function (tipo) {
+    if (recordatorios[tipo] && recordatorios[tipo].activo) {
+      recordatorios[tipo].activo = false;
+      cambiado = true;
+    }
+  });
+  if (cambiado) {
+    guardarRecordatorios();
+  }
+}
 
 // Lo que se está haciendo o lo que acaba de pasar («Activando…»,
 // «Enviado…»). "" si nada.
@@ -5688,7 +4079,7 @@ function zonaDeAqui() {
 
 // Rellena lo que falte de los ajustes con lo de siempre y pone la zona
 // horaria de aquí. Se llama antes de guardarlos: el servidor solo envía
-// los recordatorios que están en los ajustes.
+// los recordatorios que están en los ajustes (y encendidos).
 function completarRecordatorios() {
   tiposRecordatorio.forEach(function (tipo) {
     if (!recordatorios[tipo.tipo]) {
@@ -6031,1626 +4422,14 @@ document
   });
 
 // ==========================================================================
-// 24. CONSEJEROS · CONEXIÓN
-// Méntor, Prometheus y los especialistas (Heracles, Apolo, Deméter, Atenea
-// y Pluto) contestan con la IA de Claude; algunos pueden buscar en
-// internet. La app no habla con Claude directamente: habla con la función
-// «consejero» del servidor (supabase/functions/consejero), que guarda la
-// clave de la API. Así la clave nunca está en este archivo, que cualquiera
-// puede leer. La función también pone un límite de mensajes al día y lleva
-// la cuenta de lo gastado.
-// ==========================================================================
-
-// Cómo va el día, según el servidor: { listo, nombre, motor, hoy, limite,
-// coste, consejeros: [{ nombre, motor }] }. null mientras no se sabe.
-let usoConsejeros = null;
-
-// El último fallo al hablar con la función ("" si ninguno), la última
-// respuesta de la prueba y si se está probando ahora.
-let errorConsejeros = "";
-let respuestaPrueba = "";
-let probandoConsejero = false;
-
-// Llama a una función de Supabase («consejero», o «salud» del bloque 31)
-// con el pase de la sesión. Si dice que no, su explicación (en castellano)
-// pasa a ser el mensaje del error.
-async function llamarALaFuncion(nombre, cuerpo) {
-  try {
-    return await peticion("POST", "/functions/v1/" + nombre, cuerpo);
-  } catch (error) {
-    // peticion avisa de los fallos como «servidor 429: {"error": "…"}»
-    const partes = /^servidor (\d+): ([\s\S]*)$/.exec(error.message);
-    if (!partes) {
-      throw error;
-    }
-    let explicacion = "";
-    try {
-      explicacion = JSON.parse(partes[2]).error || "";
-    } catch (otroError) {
-      // No era JSON: se queda sin explicación
-    }
-    if (explicacion === "" && partes[1] === "404") {
-      explicacion = "Falta desplegar la función «" + nombre + "» en Supabase.";
-    }
-    // El servidor no ha aceptado algo tan grande (fotos o un vídeo)
-    if (explicacion === "" && partes[1] === "413") {
-      explicacion =
-        "El mensaje pesa demasiado para el servidor: prueba con menos fotos o con un vídeo más corto.";
-    }
-    // La función que hay en Supabase es de antes de este consejero
-    if (explicacion === "No conozco a ese consejero.") {
-      explicacion =
-        "Falta desplegar en Supabase la versión nueva de la función «consejero».";
-    }
-    if (explicacion === "") {
-      explicacion = "El servidor ha fallado (" + partes[1] + ").";
-    }
-    throw new Error(explicacion);
-  }
-}
-
-// Llama a la función «consejero» (la de los consejeros).
-function llamarConsejero(cuerpo) {
-  return llamarALaFuncion("consejero", cuerpo);
-}
-
-// Manda una conversación a un consejero ("mentor", "prometheus",
-// "heracles"…) y devuelve su respuesta: { texto, fuentes } (fuentes: las
-// páginas que cita, si ha buscado en internet; si no, ninguna).
-// mensajes: [{ de: "yo" o "consejero", texto }]; el último puede llevar
-// fotos (bloque 25). contexto: el resumen de mis datos (bloque 26), o "" si
-// no se comparten. Lo usan las charlas (bloque 25).
-async function hablarConConsejero(consejero, mensajes, contexto) {
-  const respuesta = await llamarConsejero({
-    accion: "hablar",
-    consejero: consejero,
-    mensajes: mensajes,
-    contexto: contexto || "",
-  });
-  usoConsejeros = respuesta.uso;
-
-  // Si iban fotos y la función no dice cuántas ha visto, es la de antes
-  // de la lección 47: ha contestado sin verlas
-  const conFotos = mensajes.some(function (mensaje) {
-    return mensaje.fotos && mensaje.fotos.length > 0;
-  });
-  if (conFotos && typeof respuesta.fotos !== "number") {
-    throw new Error(
-      "Falta desplegar en Supabase la versión nueva de la función «consejero»: sin ella, no ve las fotos.",
-    );
-  }
-  return { texto: respuesta.texto, fuentes: respuesta.fuentes || [] };
-}
-
-// Un error convertido en mensaje para la sección (los del servidor ya
-// vienen explicados). Lo usa también «Sueño desde Salud» (bloque 31).
-function textoErrorConsejero(error) {
-  if (error.message === "sesion") {
-    return "Tu sesión ha caducado: vuelve a entrar.";
-  }
-  if (error instanceof TypeError) {
-    return "Sin conexión. Prueba otra vez cuando tengas internet.";
-  }
-  return error.message;
-}
-
-// Al abrir la app con la cuenta abierta (después de sincronizar): pregunta
-// cómo va el día, para enseñarlo en Archivo.
-async function revisarConsejeros() {
-  if (!hayNube() || !sesion) {
-    return;
-  }
-  try {
-    usoConsejeros = await llamarConsejero({ accion: "uso" });
-    errorConsejeros = "";
-  } catch (error) {
-    errorConsejeros = textoErrorConsejero(error);
-  }
-  mostrarConsejeros();
-}
-
-// Los consejeros con su motor, en una frase: «Méntor y Prometheus · Claude
-// Sonnet 5.5» si usan el mismo; si no, «Méntor (Claude Sonnet 5.5) y
-// Prometheus (Claude Opus 5.5)». Si el servidor no manda la lista (la
-// función de antes de la lección 45), el consejero que contestó.
-function textoConsejeros(uso) {
-  const lista = uso.consejeros || [{ nombre: uso.nombre, motor: uso.motor }];
-  const mismoMotor = lista.every(function (consejero) {
-    return consejero.motor === lista[0].motor;
-  });
-  const nombres = lista.map(function (consejero) {
-    if (mismoMotor) {
-      return consejero.nombre;
-    }
-    return consejero.nombre + " (" + consejero.motor + ")";
-  });
-  if (mismoMotor) {
-    return enFrase(nombres) + " · " + lista[0].motor;
-  }
-  return enFrase(nombres);
-}
-
-// Dinero en texto: "0,03 $" (o "menos de 0,01 $" si es muy poco).
-function textoDolares(cantidad) {
-  if (cantidad > 0 && cantidad < 0.005) {
-    return "menos de 0,01 $";
-  }
-  return (
-    cantidad.toLocaleString("es-ES", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }) + " $"
-  );
-}
-
-// «Probar la conexión»: un saludo a Méntor. Su respuesta sale debajo.
-async function probarConsejero() {
-  probandoConsejero = true;
-  errorConsejeros = "";
-  respuestaPrueba = "";
-  mostrarConsejeros();
-
-  try {
-    const respuesta = await hablarConConsejero("mentor", [
-      {
-        de: "yo",
-        texto:
-          "Salve, Méntor. Es una prueba de conexión desde Ergon: preséntate en una o dos frases.",
-      },
-    ]);
-    respuestaPrueba = respuesta.texto;
-  } catch (error) {
-    errorConsejeros = textoErrorConsejero(error);
-  }
-
-  probandoConsejero = false;
-  mostrarConsejeros();
-
-  // Que se vea la respuesta (en el móvil puede quedar más abajo)
-  if (respuestaPrueba) {
-    document
-      .getElementById("consejeros-respuesta")
-      .scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-}
-
-// Dibuja la sección Consejeros (en Archivo), solo con la cuenta abierta:
-// cómo va el día (o qué falta) y la respuesta de la prueba.
-function mostrarConsejeros() {
-  const seccion = document.getElementById("seccion-consejeros");
-  seccion.hidden = !hayNube() || !sesion;
-  if (seccion.hidden) {
-    return;
-  }
-
-  let estado = "";
-  if (probandoConsejero) {
-    estado = "Méntor está escribiendo…";
-  } else if (errorConsejeros) {
-    estado = errorConsejeros;
-  } else if (usoConsejeros && !usoConsejeros.listo) {
-    estado =
-      "Falta la clave de Claude: añádela en Supabase (Edge Functions → Secrets) con el nombre ANTHROPIC_API_KEY.";
-  } else if (usoConsejeros) {
-    // «Méntor y Prometheus · Claude Sonnet 5.5 · Hoy: 3 de 30 mensajes
-    // (0,04 $).» (el límite es entre todos)
-    let mensajes = " mensajes";
-    if (usoConsejeros.limite === 1) {
-      mensajes = " mensaje";
-    }
-    estado =
-      textoConsejeros(usoConsejeros) +
-      " · Hoy: " +
-      usoConsejeros.hoy +
-      " de " +
-      usoConsejeros.limite +
-      mensajes;
-    if (usoConsejeros.coste > 0) {
-      estado = estado + " (" + textoDolares(usoConsejeros.coste) + ")";
-    }
-    estado = estado + ".";
-  }
-  document.getElementById("consejeros-estado").textContent = estado;
-  mostrarUsoCharla();
-
-  document.getElementById("boton-probar-consejero").disabled =
-    probandoConsejero;
-
-  // La respuesta, en una burbuja de Méntor con su cara (bloque 8)
-  const caja = document.getElementById("consejeros-respuesta");
-  caja.innerHTML = "";
-  if (respuestaPrueba) {
-    caja.append(burbujaMentor(respuestaPrueba));
-  }
-  caja.hidden = respuestaPrueba === "";
-}
-
-document
-  .getElementById("boton-probar-consejero")
-  .addEventListener("click", probarConsejero);
-
-// ==========================================================================
-// 25. CONSEJEROS · LAS CHARLAS
-// Hablar con un consejero con mis palabras: con Méntor y los especialistas
-// (Heracles, Apolo y Deméter, lección 48; Atenea y Pluto, lección 49) en la
-// pestaña Méntor, eligiendo su cara arriba, y con Prometheus en la suya (la vista «Hablar» del
-// laboratorio). Todas las charlas funcionan igual, así que el código es el
-// mismo para todas: lo que cambia de una a otra está en su «sala» (abajo). Cada conversación se
-// guarda (en «conversaciones», bloque 1, con el consejero con el que es) y
-// se sincroniza, así se puede seguir en el móvil o en el ordenador y releer
-// después. Las respuestas llegan de Claude a través del servidor
-// (hablarConConsejero, bloque 24). Cada sala tiene dos vistas: la
-// conversación abierta (con el campo para escribir) y la lista de las
-// conversaciones guardadas. Con la cámara de junto al campo se les pueden
-// mandar fotos o un vídeo (lección 47; más abajo, «Fotos y vídeos»).
-// ==========================================================================
-
-// Lo que cambia mientras se habla con un consejero, al empezar: la
-// conversación abierta (abierta: su id, o null si es una nueva aún sin
-// mensajes); si ya se ha elegido una (elegida: en la lista, con «+ Nueva» o
-// al escribir; mientras no, se abre la de hoy: si hoy ya se habló con él,
-// aquí o en otro dispositivo, se sigue esa; si no, una nueva); si se está
-// viendo la lista (viendoLista); la conversación que espera la respuesta
-// (esperando: su id, o null); el último fallo (error: { id, texto }, o
-// null); las fotos o el vídeo elegidos para el próximo mensaje (adjuntos)
-// y, si alguno no se ha podido añadir, por qué (avisoAdjuntos).
-function estadoNuevo() {
-  return {
-    abierta: null,
-    elegida: false,
-    viendoLista: false,
-    esperando: null,
-    error: null,
-    adjuntos: [],
-    avisoAdjuntos: "",
-  };
-}
-
-// La pestaña Méntor: la comparten Méntor y los especialistas.
-const pestanaMentor = document.querySelector('[data-pantalla="charla"]');
-
-// Las salas. Cada una tiene:
-//  - consejero y nombre: con quién se habla ("mentor", «Méntor»); griego y
-//    ambito: su nombre en griego y de qué sabe (salen bajo las caras).
-//  - raiz: su caja en la página. Sus piezas se buscan dentro por su clase
-//    (función pieza), así todas usan las mismas clases. Las de la pestaña
-//    Méntor tienen la misma caja: se ve la de la cara elegida.
-//  - saludo: lo primero que dice (lo pone la app; no se guarda).
-//  - burbuja: cómo se dibujan sus mensajes (con su cara).
-//  - resumen: el resumen de mis datos que recibe con cada mensaje (bloque
-//    26), si lo comparto.
-//  - sugerencias: preguntas para empezar con un toque (o ninguna).
-//  - Y cómo va la charla (estadoNuevo, arriba).
-const salas = {
-  mentor: Object.assign(
-    {
-      consejero: "mentor",
-      nombre: "Méntor",
-      griego: "Μέντωρ",
-      ambito: "el sentido, los hábitos y el rumbo",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return salve() + " ¿De qué quieres hablar?";
-      },
-      burbuja: burbujaMentor,
-      resumen: resumenParaConsejeros,
-      sugerencias: [],
-    },
-    estadoNuevo(),
-  ),
-  heracles: Object.assign(
-    {
-      consejero: "heracles",
-      nombre: "Heracles",
-      griego: "Ἡρακλῆς",
-      ambito: "el entreno y el físico",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return salve() + " Soy Heracles, tu entrenador. ¿En qué trabajamos?";
-      },
-      burbuja: burbujaConCara("cara-heracles"),
-      resumen: resumenParaHeracles,
-      sugerencias: [
-        "¿Cómo voy progresando?",
-        "Prepárame la rutina de esta semana",
-        "Quiero ganar fuerza sin lesionarme",
-      ],
-    },
-    estadoNuevo(),
-  ),
-  apolo: Object.assign(
-    {
-      consejero: "apolo",
-      nombre: "Apolo",
-      griego: "Ἀπόλλων",
-      ambito: "la piel, el pelo, la postura y el estilo",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return (
-          salve() +
-          " Soy Apolo: piel, pelo, postura y estilo, con salud y sin obsesiones. ¿Por dónde empezamos?"
-        );
-      },
-      burbuja: burbujaConCara("cara-apolo"),
-      resumen: resumenParaApolo,
-      sugerencias: [
-        "¿Qué rutina de piel me recomiendas?",
-        "¿Cómo mejoro la postura?",
-        "Ayúdame a vestir mejor",
-      ],
-    },
-    estadoNuevo(),
-  ),
-  demeter: Object.assign(
-    {
-      consejero: "demeter",
-      nombre: "Deméter",
-      griego: "Δημήτηρ",
-      ambito: "la comida",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return (
-          salve() +
-          " Soy Deméter: hablemos de lo que comes, sin pasar hambre. ¿Qué quieres saber?"
-        );
-      },
-      burbuja: burbujaConCara("cara-demeter"),
-      resumen: resumenParaDemeter,
-      sugerencias: [
-        "¿Qué como antes y después de entrenar?",
-        "Ideas para un desayuno con proteína",
-        "¿Qué opinas de los aceites de semillas?",
-      ],
-    },
-    estadoNuevo(),
-  ),
-  atenea: Object.assign(
-    {
-      consejero: "atenea",
-      nombre: "Atenea",
-      griego: "Ἀθηνᾶ",
-      ambito: "los estudios y la carrera",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return (
-          salve() +
-          " Soy Atenea: estudios, idiomas y carrera, con estrategia. ¿Qué quieres aprender o conseguir?"
-        );
-      },
-      burbuja: burbujaConCara("cara-atenea"),
-      resumen: resumenParaAtenea,
-      sugerencias: [
-        "Hazme un plan de estudio para esta semana",
-        "¿Cómo memorizo mejor?",
-        "¿Qué cursos me ayudarían en mi trabajo?",
-      ],
-    },
-    estadoNuevo(),
-  ),
-  pluto: Object.assign(
-    {
-      consejero: "pluto",
-      nombre: "Pluto",
-      griego: "Πλοῦτος",
-      ambito: "el dinero",
-      raiz: pestanaMentor,
-      saludo: function () {
-        return (
-          salve() +
-          " Soy Pluto: hablemos de dinero con calma, sin prisas por hacerse rico. ¿Qué quieres saber?"
-        );
-      },
-      burbuja: burbujaConCara("cara-pluto"),
-      resumen: resumenParaPluto,
-      sugerencias: [
-        "¿Cómo empiezo a ahorrar?",
-        "Explícame los fondos indexados",
-        "¿Cuánto debería tener de fondo de emergencia?",
-      ],
-    },
-    estadoNuevo(),
-  ),
-  prometheus: Object.assign(
-    {
-      consejero: "prometheus",
-      nombre: "Prometheus",
-      griego: "Προμηθεύς",
-      ambito: "los números",
-      raiz: document.getElementById("lab-vista-charla"),
-      saludo: function () {
-        let hola = "Hola.";
-        if (perfil.nombre) {
-          hola = "Hola, " + perfil.nombre + ".";
-        }
-        return (
-          hola +
-          " Soy Prometheus: leo tus datos y busco lo que dicen. ¿Qué quieres analizar?"
-        );
-      },
-      burbuja: burbujaPrometheus,
-      resumen: resumenParaPrometheus,
-      sugerencias: [
-        "¿Cómo estoy durmiendo?",
-        "¿Qué días me cuestan más y por qué puede ser?",
-        "¿Cómo voy en el gimnasio?",
-        "Analiza mi última semana",
-      ],
-    },
-    estadoNuevo(),
-  ),
-};
-
-// Con quién se habla en la pestaña Méntor: la cara elegida arriba. Se
-// recuerda mientras la app está abierta; al abrirla, Méntor.
-let consejeroDeLaPestana = "mentor";
-
-// ¿Se ve esta sala en su caja? (las de la pestaña Méntor, solo la elegida;
-// la de Prometheus, siempre)
-function salaActiva(sala) {
-  return sala.raiz !== pestanaMentor || sala.consejero === consejeroDeLaPestana;
-}
-
-// La sala que se ve ahora en una caja.
-function salaEn(raiz) {
-  return Object.values(salas).find(function (sala) {
-    return sala.raiz === raiz && salaActiva(sala);
-  });
-}
-
-// Una pieza de una sala, por su clase: pieza(sala, "charla") es la caja de
-// la conversación de esa sala.
-function pieza(sala, clase) {
-  return sala.raiz.querySelector("." + clase);
-}
-
-// El campo para escribir de una sala.
-function campoDe(sala) {
-  return pieza(sala, "charla-escribir").querySelector("textarea");
-}
-
-// Con quién es una conversación (las de antes de la lección 45 no lo
-// decían todas: eran con Méntor).
-function consejeroDe(conversacion) {
-  return conversacion.consejero || "mentor";
-}
-
-// Las conversaciones de una sala (las de su consejero).
-function conversacionesDe(sala) {
-  return Object.values(conversaciones).filter(function (conversacion) {
-    return consejeroDe(conversacion) === sala.consejero;
-  });
-}
-
-// La conversación de hoy más reciente de una sala (su id), o null si hoy no
-// ha habido.
-function conversacionDeHoy(sala) {
-  let reciente = null;
-  conversacionesDe(sala).forEach(function (conversacion) {
-    const dia = new Date(conversacion.actualizada).toLocaleDateString("en-CA");
-    if (
-      dia === hoy &&
-      (!reciente || conversacion.actualizada > reciente.actualizada)
-    ) {
-      reciente = conversacion;
-    }
-  });
-  if (reciente) {
-    return reciente.id;
-  }
-  return null;
-}
-
-// El título de una conversación: el principio de mi primer mensaje
-// (cortado en una palabra, con «…» si sigue).
-function tituloDe(texto) {
-  const limpio = texto.replace(/\s+/g, " ").trim();
-  if (limpio.length <= 40) {
-    return limpio;
-  }
-  const corte = limpio.slice(0, 40).replace(/\s+\S*$/, "");
-  return corte + "…";
-}
-
-// El título de una conversación que empieza solo con fotos: «Foto», «3
-// fotos» o «Vídeo».
-function tituloDeAdjuntos(adjuntos) {
-  if (adjuntos[0].tipo === "video") {
-    return "Vídeo";
-  }
-  if (adjuntos.length === 1) {
-    return "Foto";
-  }
-  return adjuntos.length + " fotos";
-}
-
-// Una burbuja con un mensaje mío, a la derecha (como mis respuestas del
-// bloque 8, pero sin poder tocarla para cambiarla): las miniaturas de lo
-// que adjunté, si adjunté algo, y lo que escribí.
-function burbujaYo(mensaje) {
-  const burbuja = document.createElement("p");
-  burbuja.classList.add("burbuja", "burbuja-mia");
-  if (mensaje.adjuntos && mensaje.adjuntos.length > 0) {
-    burbuja.classList.add("con-adjuntos");
-    const fotos = document.createElement("span");
-    fotos.classList.add("burbuja-adjuntos");
-    if (mensaje.adjuntos.length > 1) {
-      fotos.classList.add("varias");
-    }
-    mensaje.adjuntos.forEach(function (adjunto) {
-      fotos.append(miniaturaAdjunto(adjunto));
-    });
-    burbuja.append(fotos);
-    // El texto, en su caja (la burbuja tiene menos relleno)
-    if (mensaje.texto) {
-      const texto = document.createElement("span");
-      texto.classList.add("burbuja-texto");
-      texto.textContent = mensaje.texto;
-      burbuja.append(texto);
-    }
-    return burbuja;
-  }
-  burbuja.textContent = mensaje.texto;
-  return burbuja;
-}
-
-// Para un especialista de la pestaña Méntor: una función que dibuja sus
-// burbujas, como las de Méntor, pero con su cara (cara: el id de su dibujo
-// en index.html, «cara-heracles»…).
-function burbujaConCara(cara) {
-  return function (texto) {
-    const burbuja = document.createElement("p");
-    burbuja.classList.add("burbuja", "burbuja-mentor");
-    burbuja.innerHTML =
-      '<svg class="mentor-cara" viewBox="0 0 40 40" aria-hidden="true"><use href="#' +
-      cara +
-      '"></use></svg>';
-    burbuja.append(texto);
-    return burbuja;
-  };
-}
-
-// Una burbuja de Prometheus, a la izquierda, con su cara: la llama de
-// Prometeo (el símbolo «llama» de index.html) en un círculo oscuro.
-function burbujaPrometheus(texto) {
-  const burbuja = document.createElement("p");
-  burbuja.classList.add("burbuja", "burbuja-prometheus");
-  burbuja.innerHTML =
-    '<svg class="prometheus-cara" viewBox="0 0 40 40" aria-hidden="true"><use href="#llama" x="11" y="6" width="18" height="26"></use></svg>';
-  burbuja.append(texto);
-  return burbuja;
-}
-
-// Las páginas que citó un consejero al buscar en internet (lección 49),
-// debajo de su burbuja: «Fuentes: Título (boe.es), Título (sepe.es)». Se
-// abren aparte. Solo direcciones http o https.
-function fuentesDe(fuentes) {
-  const caja = document.createElement("p");
-  caja.classList.add("charla-fuentes");
-  caja.append("Fuentes: ");
-  const buenas = fuentes.filter(function (fuente) {
-    return /^https?:\/\//.test(fuente.url);
-  });
-  buenas.forEach(function (fuente, i) {
-    const enlace = document.createElement("a");
-    enlace.href = fuente.url;
-    enlace.target = "_blank";
-    enlace.rel = "noopener";
-    let web = "";
-    try {
-      web = new URL(fuente.url).hostname.replace(/^www\./, "");
-    } catch (error) {
-      // Una dirección rara: sin la web entre paréntesis
-    }
-    enlace.textContent = fuente.titulo;
-    if (web && web !== fuente.titulo) {
-      enlace.textContent = fuente.titulo + " (" + web + ")";
-    }
-    if (i > 0) {
-      caja.append(", ");
-    }
-    caja.append(enlace);
-  });
-  return caja;
-}
-
-// «Méntor está escribiendo…»: la burbuja del consejero con tres puntos
-// (como en el bloque 8, pero hasta que llega la respuesta).
-function burbujaEscribiendo(sala) {
-  const burbuja = sala.burbuja("");
-  burbuja.classList.add("escribiendo");
-  burbuja.setAttribute("aria-label", sala.nombre + " está escribiendo");
-  burbuja.insertAdjacentHTML(
-    "beforeend",
-    "<span></span><span></span><span></span>",
-  );
-  return burbuja;
-}
-
-// Un aviso dentro de la conversación (un fallo, o que el consejero no llegó
-// a contestar) con el botón «Reintentar».
-function avisoCharla(sala, texto, id) {
-  const aviso = document.createElement("div");
-  aviso.classList.add("charla-fallo");
-  aviso.append(
-    crearParrafo(texto, "charla-fallo-texto"),
-    crearBoton("Reintentar", "charla-reintentar", function () {
-      pedirRespuesta(sala, id);
-    }),
-  );
-  return aviso;
-}
-
-// Las preguntas para empezar (solo en una conversación nueva): al tocar
-// una, se envía tal cual.
-function sugerenciasDe(sala) {
-  const caja = document.createElement("div");
-  caja.classList.add("charla-sugerencias");
-  sala.sugerencias.forEach(function (texto) {
-    caja.append(
-      crearBoton(texto, "charla-sugerencia", function () {
-        if (sala.esperando === null) {
-          enviarACharla(sala, texto);
-        }
-      }),
-    );
-  });
-  return caja;
-}
-
-// Dibuja la conversación abierta de una sala: el día, el saludo (lo pone
-// la app, no se guarda), los mensajes y, al final, los puntos de
-// «escribiendo» o el aviso de un fallo. En una nueva, las sugerencias.
-function dibujarCharla(sala) {
-  const caja = pieza(sala, "charla");
-  caja.innerHTML = "";
-  const conversacion = conversaciones[sala.abierta];
-
-  // El día en que empezó (solo si ya tiene mensajes)
-  if (conversacion) {
-    caja.append(
-      crearParrafo(
-        new Date(conversacion.creada).toLocaleDateString("es-ES", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        }),
-        "charla-fecha",
-      ),
-    );
-  }
-
-  caja.append(sala.burbuja(sala.saludo()));
-
-  if (!conversacion) {
-    if (sala.sugerencias.length > 0) {
-      caja.append(sugerenciasDe(sala));
-    }
-    return;
-  }
-
-  conversacion.mensajes.forEach(function (mensaje) {
-    if (mensaje.de === "yo") {
-      caja.append(burbujaYo(mensaje));
-    } else {
-      caja.append(sala.burbuja(mensaje.texto));
-      if (mensaje.fuentes && mensaje.fuentes.length > 0) {
-        caja.append(fuentesDe(mensaje.fuentes));
-      }
-    }
-  });
-
-  const ultimo = conversacion.mensajes[conversacion.mensajes.length - 1];
-  if (sala.esperando === conversacion.id) {
-    caja.append(burbujaEscribiendo(sala));
-  } else if (sala.error && sala.error.id === conversacion.id) {
-    caja.append(avisoCharla(sala, sala.error.texto, conversacion.id));
-  } else if (ultimo && ultimo.de === "yo") {
-    // Se cerró la app antes de que contestara (o en otro dispositivo)
-    caja.append(
-      avisoCharla(
-        sala,
-        sala.nombre + " no llegó a contestar.",
-        conversacion.id,
-      ),
-    );
-  }
-}
-
-// Dibuja la lista de conversaciones guardadas de una sala, de la más
-// reciente a la más antigua: el título, el día y cuántos mensajes; tocar
-// una la abre y la × la borra.
-function dibujarListaCharlas(sala) {
-  const caja = pieza(sala, "lista-charlas");
-  caja.innerHTML = "";
-
-  caja.append(
-    crearBoton("+ Nueva conversación", "boton-nuevo", function () {
-      abrirCharla(sala, null);
-    }),
-  );
-
-  const lista = conversacionesDe(sala).sort(function (a, b) {
-    if (a.actualizada > b.actualizada) {
-      return -1;
-    }
-    return 1;
-  });
-
-  if (lista.length === 0) {
-    caja.append(
-      crearParrafo(
-        "Aún no has hablado con " + sala.nombre + ".",
-        "charla-vacia",
-      ),
-    );
-    return;
-  }
-
-  lista.forEach(function (conversacion) {
-    const fila = document.createElement("div");
-    fila.classList.add("charla-fila");
-
-    const dia = new Date(conversacion.actualizada).toLocaleDateString("es-ES", {
-      day: "numeric",
-      month: "short",
-    });
-    let mensajes = conversacion.mensajes.length + " mensajes";
-    if (conversacion.mensajes.length === 1) {
-      mensajes = "1 mensaje";
-    }
-
-    const abrir = document.createElement("button");
-    abrir.type = "button";
-    abrir.classList.add("charla-abrir");
-    abrir.append(
-      crearParrafo(conversacion.titulo, "charla-titulo"),
-      crearParrafo(dia + " · " + mensajes, "charla-detalle"),
-    );
-    abrir.addEventListener("click", function () {
-      abrirCharla(sala, conversacion.id);
-    });
-
-    const borrar = crearBoton("×", "charla-borrar", async function () {
-      const seguro = await preguntar(
-        "¿Borrar la conversación «" +
-          conversacion.titulo +
-          "»? Se borrará también en tus otros dispositivos.",
-        "Borrar",
-        "Cancelar",
-      );
-      if (!seguro) {
-        return;
-      }
-      delete conversaciones[conversacion.id];
-      guardarConversacion(conversacion.id);
-      if (sala.abierta === conversacion.id) {
-        sala.abierta = null;
-      }
-      mostrarSala(sala);
-    });
-    borrar.setAttribute("aria-label", "Borrar la conversación");
-
-    fila.append(abrir, borrar);
-    caja.append(fila);
-  });
-}
-
-// Dibuja una sala: sin cuenta, lo que falta; con cuenta, la lista o la
-// conversación abierta con el campo para escribir.
-function mostrarSala(sala) {
-  const conCuenta = hayNube() && sesion !== null;
-
-  // En la pestaña Méntor, la fila de caras (aunque esta sala no se vea:
-  // puede que acabe de contestar y haya que quitar su puntito)
-  const caras = pieza(sala, "charla-caras");
-  if (caras) {
-    caras.hidden = !conCuenta;
-    dibujarCaras();
-  }
-  if (!salaActiva(sala)) {
-    return;
-  }
-
-  // Lo que dice el nombre del consejero: el campo y «Lo que ve…»
-  campoDe(sala).placeholder = "Escribe a " + sala.nombre + "…";
-  campoDe(sala).setAttribute("aria-label", "Mensaje para " + sala.nombre);
-  pieza(sala, "charla-ve").textContent = "Lo que ve " + sala.nombre;
-
-  pieza(sala, "charla-sin-cuenta").hidden = conCuenta;
-  pieza(sala, "charla-barra").hidden = !conCuenta || sala.viendoLista;
-  pieza(sala, "lista-charlas").hidden = !conCuenta || !sala.viendoLista;
-  pieza(sala, "charla").hidden = !conCuenta || sala.viendoLista;
-  pieza(sala, "charla-escribir").hidden = !conCuenta || sala.viendoLista;
-  pieza(sala, "charla-pie").hidden = !conCuenta || sala.viendoLista;
-  dibujarAdjuntos(sala);
-  if (!conCuenta) {
-    return;
-  }
-
-  // Si la conversación abierta se ha borrado (aquí o en otro dispositivo)
-  if (sala.abierta && !conversaciones[sala.abierta]) {
-    sala.abierta = null;
-  }
-  if (!sala.elegida) {
-    sala.abierta = conversacionDeHoy(sala);
-  }
-
-  // «‹ Conversaciones (3)»
-  const cuantas = conversacionesDe(sala).length;
-  let textoLista = "‹ Conversaciones";
-  if (cuantas > 0) {
-    textoLista = textoLista + " (" + cuantas + ")";
-  }
-  pieza(sala, "charla-ver-lista").textContent = textoLista;
-
-  // Mientras el consejero contesta, no se puede enviar otro mensaje
-  estadoEnviar(sala);
-  mostrarUsoCharla();
-
-  if (sala.viendoLista) {
-    dibujarListaCharlas(sala);
-  } else {
-    dibujarCharla(sala);
-  }
-}
-
-// Dibuja todas las salas (al cambiar algo: al entrar en la cuenta, al
-// llegar conversaciones de la nube…).
-function mostrarCharlas() {
-  Object.values(salas).forEach(mostrarSala);
-}
-
-// Debajo del campo de cada sala, cuántos mensajes van hoy (lo dice el
-// servidor, y el límite es entre todos los consejeros; lo llama también
-// mostrarConsejeros, cada vez que cambia).
-function mostrarUsoCharla() {
-  let uso = "";
-  if (usoConsejeros && usoConsejeros.listo) {
-    uso =
-      "Hoy: " +
-      usoConsejeros.hoy +
-      " de " +
-      usoConsejeros.limite +
-      " mensajes.";
-  }
-  Object.values(salas).forEach(function (sala) {
-    pieza(sala, "charla-uso").textContent = uso;
-  });
-}
-
-// Baja hasta el final de la página al momento (al entrar en una charla,
-// sin la animación de bajarAlFinal).
-function irAlFinal() {
-  window.scrollTo(0, document.body.scrollHeight);
-}
-
-// Abre en una sala una conversación (id) o una nueva (null).
-function abrirCharla(sala, id) {
-  sala.abierta = id;
-  sala.elegida = true;
-  sala.viendoLista = false;
-  mostrarSala(sala);
-  irAlFinal();
-  enfocarCampoCharla(sala);
-}
-
-// En el PC, deja el cursor en el campo para escribir (en el móvil no:
-// abriría el teclado sin querer).
-function enfocarCampoCharla(sala) {
-  if (!window.matchMedia("(pointer: coarse)").matches && sesion) {
-    campoDe(sala).focus({ preventScroll: true });
-  }
-}
-
-// ¿Se está viendo esta sala ahora? (para bajar al final al llegar la
-// respuesta solo si se está mirando): su pantalla y su caja, a la vista.
-function salaALaVista(sala) {
-  return (
-    salaActiva(sala) &&
-    !sala.raiz.closest(".pantalla").hidden &&
-    !sala.raiz.hidden
-  );
-}
-
-// Pide al consejero la respuesta a una conversación (cuando el último
-// mensaje es mío). Mientras, salen los tres puntos; si falla, el aviso con
-// «Reintentar». Se puede cambiar de pestaña mientras tanto.
-async function pedirRespuesta(sala, id) {
-  sala.esperando = id;
-  sala.error = null;
-  mostrarSala(sala);
-  bajarAlFinal();
-
-  try {
-    const mensajes = mensajesParaConsejero(id);
-    // Con el resumen de mis datos, si los comparto con él (bloque 26)
-    let contexto = "";
-    if (compartirDatos(sala.consejero)) {
-      contexto = sala.resumen();
-    }
-    const respuesta = await hablarConConsejero(
-      sala.consejero,
-      mensajes,
-      contexto,
-    );
-
-    // Puede que se haya borrado mientras tanto
-    const conversacion = conversaciones[id];
-    if (conversacion) {
-      const ahora = new Date().toISOString();
-      const suyo = { de: "consejero", texto: respuesta.texto, hora: ahora };
-      // Si buscó en internet, las páginas que cita (lección 49)
-      if (respuesta.fuentes.length > 0) {
-        suyo.fuentes = respuesta.fuentes;
-      }
-      conversacion.mensajes.push(suyo);
-      conversacion.actualizada = ahora;
-      guardarConversacion(id);
-      // Contestado: las fotos enteras ya no hacen falta
-      const mio = conversacion.mensajes[conversacion.mensajes.length - 2];
-      delete fotosEnMemoria[claveFotos(id, mio)];
-    }
-  } catch (error) {
-    sala.error = { id: id, texto: textoErrorConsejero(error) };
-  }
-
-  sala.esperando = null;
-  mostrarSala(sala);
-  mostrarConsejeros();
-  if (sala.abierta === id && !sala.viendoLista && salaALaVista(sala)) {
-    bajarAlFinal();
-  }
-}
-
-// Los mensajes de una conversación tal como van al consejero (bloque 24):
-// { de, texto } y, si adjunté algo, qué era (adjuntos, sin las miniaturas).
-// El último, si es mío, lleva también las fotos (fotos: [{ tipo, datos }]):
-// las enteras, si la app aún las tiene; si no (se cerró antes de que
-// contestara), las miniaturas, avisando de que son pequeñas.
-function mensajesParaConsejero(id) {
-  const lista = conversaciones[id].mensajes;
-  return lista.map(function (mensaje, i) {
-    const enviar = { de: mensaje.de, texto: mensaje.texto };
-    if (!mensaje.adjuntos || mensaje.adjuntos.length === 0) {
-      return enviar;
-    }
-    enviar.adjuntos = mensaje.adjuntos.map(function (adjunto) {
-      return {
-        tipo: adjunto.tipo,
-        segundos: adjunto.segundos,
-        fotogramas: adjunto.fotogramas,
-      };
-    });
-    if (i === lista.length - 1) {
-      const enteras = fotosEnMemoria[claveFotos(id, mensaje)];
-      if (enteras) {
-        enviar.fotos = enteras;
-      } else {
-        enviar.fotos = mensaje.adjuntos.map(function (adjunto) {
-          return { tipo: "image/jpeg", datos: adjunto.miniatura.split(",")[1] };
-        });
-        enviar.pequenas = true;
-        // De un vídeo solo queda la miniatura del primer fotograma
-        enviar.adjuntos.forEach(function (adjunto) {
-          if (adjunto.tipo === "video") {
-            adjunto.fotogramas = 1;
-          }
-        });
-      }
-    }
-    return enviar;
-  });
-}
-
-// Envía un mensaje: se añade a la conversación abierta de la sala (o crea
-// una nueva, con su consejero) y se pide la respuesta. adjuntos: las fotos
-// o el vídeo ya preparados (o ninguno); del mensaje se guardan sus
-// miniaturas, y las fotos enteras se quedan en memoria hasta que conteste.
-// Al escribir en una conversación, queda elegida: aunque llegue otra más
-// reciente de otro dispositivo, se sigue en esta.
-function enviarACharla(sala, texto, adjuntos) {
-  const ahora = new Date().toISOString();
-  const conAdjuntos = Array.isArray(adjuntos) && adjuntos.length > 0;
-  let conversacion = conversaciones[sala.abierta];
-
-  if (!conversacion) {
-    const id = "c" + Date.now();
-    let titulo = tituloDe(texto);
-    if (titulo === "" && conAdjuntos) {
-      titulo = tituloDeAdjuntos(adjuntos);
-    }
-    conversacion = {
-      id: id,
-      consejero: sala.consejero,
-      creada: ahora,
-      actualizada: ahora,
-      titulo: titulo,
-      mensajes: [],
-    };
-    conversaciones[id] = conversacion;
-    sala.abierta = id;
-  }
-  sala.elegida = true;
-
-  const mensaje = { de: "yo", texto: texto, hora: ahora };
-  if (conAdjuntos) {
-    mensaje.adjuntos = adjuntos.map(function (adjunto) {
-      const guardado = { tipo: adjunto.tipo, miniatura: adjunto.miniatura };
-      if (adjunto.tipo === "video") {
-        guardado.segundos = adjunto.segundos;
-        guardado.fotogramas = adjunto.imagenes.length;
-      }
-      return guardado;
-    });
-    fotosEnMemoria[claveFotos(conversacion.id, mensaje)] = adjuntos.flatMap(
-      function (adjunto) {
-        return adjunto.imagenes;
-      },
-    );
-  }
-  conversacion.mensajes.push(mensaje);
-  conversacion.actualizada = ahora;
-  guardarConversacion(conversacion.id);
-  pedirRespuesta(sala, conversacion.id);
-}
-
-// ---------- Fotos y vídeos (lección 47) ----------
-// Con la cámara de junto al campo se eligen fotos (hasta 4) o un vídeo
-// para el próximo mensaje; en el iPhone, de la galería o haciéndolas en el
-// momento; en el ordenador, también pegándolas en el campo. Antes de
-// mandarlas, la app las reduce: cada foto, a 1000 px por el lado largo
-// (Claude las ve bien así y cuestan poco); de un vídeo saca 8 fotogramas
-// repartidos (Claude no recibe vídeo ni sonido). Las fotos solo van a
-// Claude en el mensaje en que se mandan; en la conversación se guarda una
-// miniatura de cada una, para saber de qué se habló (y se sincroniza).
-
-// Lo que mide el lado largo de cada foto que va a Claude, de cada
-// fotograma de un vídeo y de cada miniatura (en píxeles); cuántas fotos
-// caben en un mensaje y cuántos fotogramas se sacan de un vídeo.
-const ladoFoto = 1000;
-const ladoFotograma = 768;
-const ladoMiniatura = 240;
-const maxFotosMensaje = 4;
-const fotogramasVideo = 8;
-
-// Lo que puede pesar, como mucho, cada foto y cada fotograma (en letras de
-// base64): así un mensaje con 4 fotos o con un vídeo no pasa de unas
-// 600.000 letras, y el servidor lo puede leer (si pesa demasiado, la
-// función no lo lee entero). Una foto con mucho detalle se guarda con algo
-// menos de calidad o algo más pequeña hasta que cabe.
-const maxLetrasFoto = 150000;
-const maxLetrasFotograma = 60000;
-
-// Las fotos enteras de los mensajes que esperan respuesta, mientras la app
-// está abierta (no se guardan: solo las miniaturas). Por mensaje, con la
-// clave de claveFotos.
-const fotosEnMemoria = {};
-
-// Las fotos se preparan de una en una (en el iPhone, abrir varias fotos
-// grandes a la vez puede gastar demasiada memoria): cada una espera a que
-// termine la anterior.
-let colaAdjuntos = Promise.resolve();
-
-// La clave de un mensaje en fotosEnMemoria: la conversación y su hora.
-function claveFotos(id, mensaje) {
-  return id + "|" + mensaje.hora;
-}
-
-// Un lienzo (canvas) con una foto o un fotograma reducidos para que su lado
-// largo mida «lado» como mucho (las pequeñas no se agrandan). Con fondo
-// blanco, por si la foto tiene partes transparentes (un PNG): en JPEG
-// saldrían negras.
-function lienzoReducido(fuente, ancho, alto, lado) {
-  const escala = Math.min(1, lado / Math.max(ancho, alto));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = Math.max(1, Math.round(ancho * escala));
-  lienzo.height = Math.max(1, Math.round(alto * escala));
-  const pincel = lienzo.getContext("2d");
-  pincel.fillStyle = "#ffffff";
-  pincel.fillRect(0, 0, lienzo.width, lienzo.height);
-  pincel.drawImage(fuente, 0, 0, lienzo.width, lienzo.height);
-  return lienzo;
-}
-
-// Un lienzo como foto JPEG en base64, sin el «data:image/jpeg;base64,» del
-// principio (así la quiere Claude). calidad: de 0 a 1.
-function jpegEnBase64(lienzo, calidad) {
-  return lienzo.toDataURL("image/jpeg", calidad).split(",")[1];
-}
-
-// Una foto o un fotograma en JPEG (base64) que no pase de «maxLetras»:
-// primero con el lado de «lado» y buena calidad; si pesa demasiado, con
-// menos calidad y, si aún no cabe, cada vez un poco más pequeña.
-function jpegQueQuepa(fuente, ancho, alto, lado, maxLetras) {
-  let medida = lado;
-  for (let intento = 0; intento < 6; intento++) {
-    const lienzo = lienzoReducido(fuente, ancho, alto, medida);
-    for (const calidad of [0.85, 0.7, 0.55]) {
-      const datos = jpegEnBase64(lienzo, calidad);
-      if (datos.length <= maxLetras) {
-        return datos;
-      }
-    }
-    medida = Math.round(medida * 0.8);
-  }
-  return jpegEnBase64(lienzoReducido(fuente, ancho, alto, medida), 0.5);
-}
-
-// La miniatura de una foto o de un fotograma: una foto JPEG pequeña, como
-// dirección «data:» (se pone tal cual en el src de una <img>).
-function miniaturaDe(fuente, ancho, alto) {
-  return lienzoReducido(fuente, ancho, alto, ladoMiniatura).toDataURL(
-    "image/jpeg",
-    0.7,
-  );
-}
-
-// Qué es un archivo elegido: "foto", "video" o "" (otra cosa). Por su tipo
-// o, si el navegador no lo dice, por cómo acaba su nombre.
-function tipoDeArchivo(archivo) {
-  if (archivo.type.startsWith("image/")) {
-    return "foto";
-  }
-  if (archivo.type.startsWith("video/")) {
-    return "video";
-  }
-  if (/\.(jpe?g|png|gif|webp|heic|heif)$/i.test(archivo.name)) {
-    return "foto";
-  }
-  if (/\.(mov|mp4|m4v|webm)$/i.test(archivo.name)) {
-    return "video";
-  }
-  return "";
-}
-
-// Prepara una foto: { miniatura, imagenes: [la foto reducida] }. Si el
-// navegador no sabe abrirla (una HEIC en el ordenador), falla.
-async function prepararFoto(archivo) {
-  const direccion = URL.createObjectURL(archivo);
-  try {
-    const imagen = new Image();
-    imagen.src = direccion;
-    await imagen.decode();
-    const ancho = imagen.naturalWidth;
-    const alto = imagen.naturalHeight;
-    return {
-      miniatura: miniaturaDe(imagen, ancho, alto),
-      imagenes: [
-        {
-          tipo: "image/jpeg",
-          datos: jpegQueQuepa(imagen, ancho, alto, ladoFoto, maxLetrasFoto),
-        },
-      ],
-    };
-  } finally {
-    URL.revokeObjectURL(direccion);
-  }
-}
-
-// Hace algo con un vídeo (accion) y espera a que avise de que ha
-// terminado (el evento «nombre»: "loadedmetadata", "seeked"…). Si el vídeo
-// falla o tarda más de 15 segundos, falla.
-function esperarVideo(video, nombre, accion) {
-  return new Promise(function (resolver, rechazar) {
-    const reloj = setTimeout(function () {
-      terminar(new Error("El vídeo no contesta."));
-    }, 15000);
-    function alLlegar() {
-      terminar(null);
-    }
-    function alFallar() {
-      terminar(new Error("El vídeo no se puede abrir."));
-    }
-    function terminar(error) {
-      clearTimeout(reloj);
-      video.removeEventListener(nombre, alLlegar);
-      video.removeEventListener("error", alFallar);
-      if (error) {
-        rechazar(error);
-      } else {
-        resolver();
-      }
-    }
-    video.addEventListener(nombre, alLlegar);
-    video.addEventListener("error", alFallar);
-    accion();
-  });
-}
-
-// Prepara un vídeo: 8 fotogramas repartidos por todo el vídeo (del centro
-// de cada octava parte), reducidos, y la miniatura del primero.
-// { miniatura, segundos, imagenes }. El vídeo se pone en la página, pero
-// sin que se vea: el iPhone solo dibuja los vídeos que están en ella.
-async function prepararVideo(archivo) {
-  const video = document.createElement("video");
-  video.muted = true;
-  video.playsInline = true;
-  video.preload = "auto";
-  video.classList.add("video-oculto");
-  document.body.append(video);
-  const direccion = URL.createObjectURL(archivo);
-
-  try {
-    await esperarVideo(video, "loadedmetadata", function () {
-      video.src = direccion;
-    });
-    // Que empiece a cargar las imágenes (en el iPhone, sin esto, a veces
-    // salen negras): play y pausa enseguida, sin sonido. Si no deja, sigue
-    try {
-      await Promise.race([
-        video.play(),
-        new Promise(function (resolver) {
-          setTimeout(resolver, 1500);
-        }),
-      ]);
-    } catch (error) {
-      // Sin play: los fotogramas se piden igual
-    }
-    video.pause();
-
-    const segundos = video.duration;
-    const ancho = video.videoWidth;
-    const alto = video.videoHeight;
-    if (!isFinite(segundos) || segundos <= 0 || ancho === 0) {
-      throw new Error("Sin imagen.");
-    }
-
-    const imagenes = [];
-    let miniatura = "";
-    for (let i = 0; i < fotogramasVideo; i++) {
-      const momento = (segundos * (i + 0.5)) / fotogramasVideo;
-      await esperarVideo(video, "seeked", function () {
-        video.currentTime = momento;
-      });
-      imagenes.push({
-        tipo: "image/jpeg",
-        datos: jpegQueQuepa(
-          video,
-          ancho,
-          alto,
-          ladoFotograma,
-          maxLetrasFotograma,
-        ),
-      });
-      if (i === 0) {
-        miniatura = miniaturaDe(video, ancho, alto);
-      }
-    }
-    return {
-      miniatura: miniatura,
-      segundos: Math.max(1, Math.round(segundos)),
-      imagenes: imagenes,
-    };
-  } finally {
-    video.pause();
-    video.removeAttribute("src");
-    video.remove();
-    URL.revokeObjectURL(direccion);
-  }
-}
-
-// Lo que dura un vídeo, en texto: «12 s» o «1 min 5 s».
-function textoSegundos(segundos) {
-  if (segundos < 60) {
-    return segundos + " s";
-  }
-  const minutos = Math.floor(segundos / 60);
-  const resto = segundos % 60;
-  if (resto === 0) {
-    return minutos + " min";
-  }
-  return minutos + " min " + resto + " s";
-}
-
-// La miniatura de una foto o de un vídeo (con «▶ 12 s» encima), para la
-// fila de antes de enviar y para mis burbujas.
-function miniaturaAdjunto(adjunto) {
-  const marco = document.createElement("span");
-  marco.classList.add("adjunto-mini");
-  const imagen = document.createElement("img");
-  imagen.src = adjunto.miniatura;
-  imagen.alt = "Foto";
-  marco.append(imagen);
-  if (adjunto.tipo === "video") {
-    imagen.alt = "Vídeo";
-    marco.classList.add("adjunto-video");
-    const duracion = document.createElement("span");
-    duracion.classList.add("adjunto-duracion");
-    duracion.textContent = "▶ " + textoSegundos(adjunto.segundos);
-    marco.append(duracion);
-  }
-  return marco;
-}
-
-// ¿Se está preparando todavía alguna foto o vídeo de la sala?
-function preparandoAdjuntos(sala) {
-  return sala.adjuntos.some(function (adjunto) {
-    return adjunto.preparando;
-  });
-}
-
-// «Enviar» se apaga mientras el consejero contesta y mientras se prepara
-// alguna foto.
-function estadoEnviar(sala) {
-  if (!salaActiva(sala)) {
-    return;
-  }
-  pieza(sala, "charla-escribir").querySelector(
-    'button[type="submit"]',
-  ).disabled = sala.esperando !== null || preparandoAdjuntos(sala);
-}
-
-// Dibuja, encima del campo, lo elegido para el próximo mensaje: cada foto
-// o vídeo con su × para quitarlo (mientras se prepara, unos puntos) y, si
-// algo no se ha podido añadir, por qué. Vacía, no se ve.
-function dibujarAdjuntos(sala) {
-  // Las de una sala que no se ve se dibujan al volver a ella
-  if (!salaActiva(sala)) {
-    return;
-  }
-  const caja = pieza(sala, "charla-adjuntos");
-  caja.innerHTML = "";
-
-  sala.adjuntos.forEach(function (adjunto) {
-    const elemento = document.createElement("div");
-    elemento.classList.add("adjunto");
-    if (adjunto.preparando) {
-      elemento.classList.add("preparando");
-      const puntos = document.createElement("span");
-      puntos.classList.add("adjunto-preparando");
-      puntos.textContent = "…";
-      puntos.setAttribute("aria-label", "Preparando");
-      elemento.append(puntos);
-    } else {
-      elemento.append(miniaturaAdjunto(adjunto));
-    }
-    const quitar = crearBoton("×", "adjunto-quitar", function () {
-      sala.adjuntos = sala.adjuntos.filter(function (otro) {
-        return otro !== adjunto;
-      });
-      sala.avisoAdjuntos = "";
-      dibujarAdjuntos(sala);
-    });
-    quitar.setAttribute("aria-label", "Quitar");
-    elemento.append(quitar);
-    caja.append(elemento);
-  });
-
-  if (sala.avisoAdjuntos) {
-    caja.append(crearParrafo(sala.avisoAdjuntos, "charla-adjuntos-aviso"));
-  }
-
-  const conCuenta = hayNube() && sesion !== null;
-  caja.hidden = !conCuenta || sala.viendoLista || caja.childElementCount === 0;
-  estadoEnviar(sala);
-}
-
-// Prepara una foto o un vídeo elegido (en la cola, después de los
-// anteriores). Si sale bien, se ve su miniatura; si no, se quita y se
-// explica.
-function prepararAdjunto(sala, adjunto, archivo) {
-  colaAdjuntos = colaAdjuntos.then(async function () {
-    // Quitado antes de empezar: nada que hacer
-    if (!sala.adjuntos.includes(adjunto)) {
-      return;
-    }
-    try {
-      let listo;
-      if (adjunto.tipo === "video") {
-        listo = await prepararVideo(archivo);
-      } else {
-        listo = await prepararFoto(archivo);
-      }
-      Object.assign(adjunto, listo);
-      adjunto.preparando = false;
-    } catch (error) {
-      sala.adjuntos = sala.adjuntos.filter(function (otro) {
-        return otro !== adjunto;
-      });
-      if (adjunto.tipo === "video") {
-        sala.avisoAdjuntos =
-          "No he podido sacar los fotogramas de «" + archivo.name + "».";
-      } else {
-        sala.avisoAdjuntos = "No he podido abrir «" + archivo.name + "».";
-      }
-    }
-    dibujarAdjuntos(sala);
-  });
-}
-
-// Añade a la sala las fotos o el vídeo elegidos (con la cámara o pegados):
-// como mucho 4 fotos, o un vídeo solo. Lo que no cabe o no es una foto ni
-// un vídeo se queda fuera, y se dice.
-function anadirArchivos(sala, archivos) {
-  sala.avisoAdjuntos = "";
-  Array.from(archivos).forEach(function (archivo) {
-    const tipo = tipoDeArchivo(archivo);
-    if (tipo === "") {
-      sala.avisoAdjuntos = "«" + archivo.name + "» no es una foto ni un vídeo.";
-      return;
-    }
-    const fotos = sala.adjuntos.filter(function (adjunto) {
-      return adjunto.tipo === "foto";
-    }).length;
-    const hayVideo = sala.adjuntos.length > fotos;
-    if (
-      hayVideo ||
-      (tipo === "video" && fotos > 0) ||
-      (tipo === "foto" && fotos >= maxFotosMensaje)
-    ) {
-      sala.avisoAdjuntos =
-        "Como mucho, " + maxFotosMensaje + " fotos o un vídeo por mensaje.";
-      return;
-    }
-    const adjunto = { tipo: tipo, preparando: true };
-    sala.adjuntos.push(adjunto);
-    prepararAdjunto(sala, adjunto, archivo);
-  });
-  dibujarAdjuntos(sala);
-}
-
-// El campo para escribir crece con el texto (hasta unas seis líneas).
-function ajustarCampoCharla(sala) {
-  const campo = campoDe(sala);
-  campo.style.height = "auto";
-  // scrollHeight: el alto del texto con su relleno; se le suma el borde
-  const bordes = campo.offsetHeight - campo.clientHeight;
-  campo.style.height = Math.min(campo.scrollHeight + bordes, 160) + "px";
-}
-
-// Conecta los botones y el campo de una caja (la pestaña Méntor o la charla
-// de Prometheus). Lo que pasa al tocarlos es para la sala que se ve en ese
-// momento (en la pestaña Méntor, la de la cara elegida). En el PC, Intro
-// envía y Mayúsculas + Intro hace una línea nueva; en el móvil, Intro hace
-// una línea nueva y se envía con el botón.
-function conectarCaja(raiz) {
-  function actual() {
-    return salaEn(raiz);
-  }
-  const campo = campoDe(actual());
-  const formulario = pieza(actual(), "charla-escribir");
-
-  campo.addEventListener("input", function () {
-    ajustarCampoCharla(actual());
-  });
-
-  campo.addEventListener("keydown", function (evento) {
-    const esMovil = window.matchMedia("(pointer: coarse)").matches;
-    if (evento.key === "Enter" && !evento.shiftKey && !esMovil) {
-      evento.preventDefault();
-      formulario.requestSubmit();
-    }
-  });
-
-  // Se envía con texto, con fotos o con las dos cosas (no mientras se
-  // prepara alguna foto ni mientras el consejero contesta)
-  formulario.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    const sala = actual();
-    const texto = campo.value.trim();
-    const adjuntos = sala.adjuntos;
-    if (
-      (texto === "" && adjuntos.length === 0) ||
-      sala.esperando !== null ||
-      preparandoAdjuntos(sala)
-    ) {
-      return;
-    }
-    campo.value = "";
-    ajustarCampoCharla(sala);
-    sala.adjuntos = [];
-    sala.avisoAdjuntos = "";
-    dibujarAdjuntos(sala);
-    enviarACharla(sala, texto, adjuntos);
-  });
-
-  // La cámara: abre el selector de archivos (en el iPhone, la galería o la
-  // cámara). value = "" para que se pueda volver a elegir la misma foto
-  const archivos = pieza(actual(), "charla-archivos");
-  pieza(actual(), "charla-adjuntar").addEventListener("click", function () {
-    archivos.click();
-  });
-  archivos.addEventListener("change", function () {
-    anadirArchivos(actual(), archivos.files);
-    archivos.value = "";
-  });
-
-  // En el ordenador: una foto pegada en el campo (Ctrl + V) se adjunta
-  campo.addEventListener("paste", function (evento) {
-    const pegadas = Array.from(evento.clipboardData.files).filter(
-      function (archivo) {
-        return tipoDeArchivo(archivo) !== "";
-      },
-    );
-    if (pegadas.length > 0) {
-      evento.preventDefault();
-      anadirArchivos(actual(), pegadas);
-    }
-  });
-
-  // «‹ Conversaciones» y «+ Nueva»
-  pieza(actual(), "charla-ver-lista").addEventListener("click", function () {
-    const sala = actual();
-    sala.viendoLista = true;
-    mostrarSala(sala);
-    window.scrollTo(0, 0);
-  });
-  pieza(actual(), "charla-nueva").addEventListener("click", function () {
-    abrirCharla(actual(), null);
-  });
-
-  // «Lo que ve…» (bloque 26)
-  pieza(actual(), "charla-ve").addEventListener("click", function () {
-    abrirContexto(actual());
-  });
-
-  // Sin cuenta: «Ir a Archivo» lleva a entrar
-  pieza(actual(), "charla-ir-a-cuenta").addEventListener("click", function () {
-    mostrarPantalla("archivo");
-  });
-}
-
-conectarCaja(pestanaMentor);
-conectarCaja(salas.prometheus.raiz);
-
-// ---------- Las caras de la pestaña Méntor (lección 48) ----------
-// Arriba de la pestaña, una fila con las caras de Méntor y de los
-// especialistas: al tocar una, se habla con ese consejero (cada uno con sus
-// conversaciones). Debajo, su nombre, su nombre en griego y de qué sabe
-// (en el móvil, los nombres no caben bajo las seis caras).
-
-// Dibuja la fila: la cara elegida, encendida; la de un consejero que está
-// contestando, con un puntito (se puede hablar con otro mientras tanto).
-function dibujarCaras() {
-  document.querySelectorAll(".charla-cara").forEach(function (boton) {
-    const sala = salas[boton.dataset.consejero];
-    const elegida = sala.consejero === consejeroDeLaPestana;
-    boton.classList.toggle("elegida", elegida);
-    boton.setAttribute("aria-pressed", String(elegida));
-    boton.classList.toggle("ocupada", sala.esperando !== null);
-  });
-  const sala = salas[consejeroDeLaPestana];
-  document.getElementById("charla-quien").textContent =
-    sala.nombre + " · " + sala.griego + " · " + sala.ambito;
-}
-
-// Elige con quién hablar en la pestaña Méntor: se ve su sala, abajo del
-// todo (o en su lista, si la estaba viendo).
-function elegirConsejero(consejero) {
-  if (consejero === consejeroDeLaPestana) {
-    return;
-  }
-  consejeroDeLaPestana = consejero;
-  const sala = salas[consejero];
-  mostrarSala(sala);
-  if (sala.viendoLista) {
-    window.scrollTo(0, 0);
-  } else {
-    irAlFinal();
-  }
-  enfocarCampoCharla(sala);
-}
-
-document.querySelectorAll(".charla-cara").forEach(function (boton) {
-  boton.addEventListener("click", function () {
-    elegirConsejero(boton.dataset.consejero);
-  });
-});
-
-// ==========================================================================
-// 26. CONSEJEROS · LO QUE VEN DE MÍ
-// Para que los consejeros aconsejen sabiendo cómo voy, cada mensaje lleva
-// un resumen de mis datos de Ergon escrito en texto; cada uno, el de su
-// ámbito. Méntor: el día y la hora, mi nombre y mi edad, los hábitos (con
-// sus reglas, su racha, su constancia y cómo van hoy), las metas, los
-// rituales de hoy y la última revisión semanal. Prometheus: los números
-// (las cifras de los hábitos, el peso, el sueño y los entrenos). Los
-// especialistas, solo lo suyo (más abajo): Heracles, el entreno y el peso;
-// Apolo, sus hábitos de cuidado; Deméter, la comida y el peso; Atenea, los
-// estudios y la carrera; Pluto, el dinero. Lo calcula
-// la app en el momento, con las mismas funciones que dibujan las
-// pantallas. Se puede ver tal cual («Lo que ve…», debajo de cada charla) y
-// dejar de compartir, con cada consejero por separado.
+// 19. RESUMEN PARA CLAUDE
+// Archivo → «Copiar resumen»: mis datos de Ergon escritos en texto, para
+// pegarlos en un chat con Claude y pedirle consejo (desde el 1 ene 2027,
+// en vez de los consejeros de la app, que costaban dinero). Lleva el día,
+// quién soy, cada hábito con sus cifras (constancia, racha, récord y
+// total), los últimos 30 días, semana a semana, las metas, el peso, el
+// sueño, los entrenos y el progreso en el gimnasio. Lo calcula la app en el
+// momento, con las mismas funciones que dibujan las pantallas.
 // ==========================================================================
 
 // Los días de la semana en plural, por getDay() (0 = domingo): «los
@@ -7664,22 +4443,6 @@ const diasEnPlural = [
   "viernes",
   "sábados",
 ];
-
-// Dónde se guarda, en los ajustes de los consejeros, si uno ve mis datos:
-// el de Méntor, en «compartir» (lección 42); el de los demás, con su
-// nombre detrás («compartirPrometheus»).
-function claveCompartir(consejero) {
-  if (consejero === "mentor") {
-    return "compartir";
-  }
-  return "compartir" + conMayuscula(consejero);
-}
-
-// ¿Ve un consejero mis datos? (si no se ha tocado su ajuste, sí; sin decir
-// cuál, Méntor)
-function compartirDatos(consejero) {
-  return ajustesConsejeros[claveCompartir(consejero || "mentor")] !== false;
-}
 
 // Una lista en una frase: ["a", "b", "c"] → «a, b y c».
 function enFrase(lista) {
@@ -7738,125 +4501,14 @@ function reglasEnTexto(habito) {
   return partes.join(", ");
 }
 
-// Cómo va hoy un hábito: «hoy hecho», «hoy descansa», «hoy: 4.000 de
-// 10.000 pasos»…
-function hoyEnTexto(habito) {
-  const valor = habitosHoy[habito.id];
-
-  if (habito.medida === "abstencion") {
-    if (valor === "recaida") {
-      return "hoy ha recaído";
-    }
-    return "hoy, de momento, sin recaer";
-  }
-  if (habito.frecuencia !== "semanal" && !tocaEn(habito, new Date())) {
-    return "hoy descansa";
-  }
-  if (habito.medida === "cantidad") {
-    if (valor === undefined) {
-      return "hoy aún no ha apuntado nada";
-    }
-    const unidad = habito.unidad ? " " + habito.unidad : "";
-    if (habito.limite === "maximo") {
-      if (valor > habito.objetivo) {
-        return "hoy: " + numero(valor) + unidad + ", se ha pasado del máximo";
-      }
-      return "hoy: " + numero(valor) + unidad + ", dentro del máximo";
-    }
-    if (valor >= habito.objetivo) {
-      return "hoy: " + numero(valor) + unidad + ", cumplido";
-    }
-    return "hoy: " + numero(valor) + " de " + numero(habito.objetivo) + unidad;
-  }
-  if (estaCumplido(habito, habitosHoy)) {
-    return "hoy hecho";
-  }
-  return "hoy aún sin hacer";
-}
-
-// Una línea por hábito: nombre, reglas, racha, constancia y cómo va hoy.
-function habitoEnTexto(habito) {
-  const partes = [];
-
-  if (inicioDe(habito) > hoy) {
-    return (
-      "- " +
-      habito.nombre +
-      " (" +
-      reglasEnTexto(habito) +
-      "): empieza el " +
-      fechaLarga(inicioDe(habito))
-    );
-  }
-
-  if (habito.medida === "abstencion") {
-    const datos = mejorRachaYTotal(habito);
-    partes.push(
-      "lleva " +
-        textoDias(calcularRacha(habito.id)) +
-        " seguidos sin recaer (su mejor racha: " +
-        textoDias(datos.mejor) +
-        "; en total, " +
-        textoDias(datos.total) +
-        " sin recaer)",
-    );
-  } else if (habito.frecuencia === "semanal") {
-    const racha = calcularRacha(habito.id);
-    let semanas = racha + " semanas";
-    if (racha === 1) {
-      semanas = "1 semana";
-    }
-    partes.push("racha: " + semanas);
-    partes.push(
-      "esta semana: " +
-        vecesEnSemana(habito, new Date()) +
-        " de " +
-        habito.vecesSemana,
-    );
-  } else {
-    partes.push("racha: " + textoDias(calcularRacha(habito.id)));
-  }
-
-  // La constancia (como en Hoy): de los últimos 30 días (o 4 semanas)
-  if (habito.medida !== "abstencion") {
-    const datos = constancia(habito);
-    if (datos.posibles > 0) {
-      let periodo = "últimos 30 días que tocaba: ";
-      if (datos.enSemanas) {
-        periodo = "últimas 4 semanas: ";
-      }
-      partes.push(periodo + datos.cumplidos + " de " + datos.posibles);
-    }
-  }
-
-  if (habito.comodin && comodinGastado(habito)) {
-    partes.push("comodín ya gastado esta semana");
-  }
-  partes.push(hoyEnTexto(habito));
-
-  return (
-    "- " +
-    habito.nombre +
-    " (" +
-    reglasEnTexto(habito) +
-    "): " +
-    partes.join("; ")
-  );
-}
-
 // Una línea por meta pendiente (pasos hechos, el siguiente y el hábito que
-// la impulsa) y, al final, las últimas cumplidas. area: solo las de esa
-// parte de la vida («Carrera», «Finanzas»…), para los especialistas; sin
-// ella, todas.
-function metasEnTexto(area) {
+// la impulsa) y, al final, las últimas cumplidas.
+function metasEnTexto() {
   const lineas = [];
-  const deLaArea = metas.filter(function (meta) {
-    return !area || meta.area === area;
-  });
-  const pendientes = deLaArea.filter(function (meta) {
+  const pendientes = metas.filter(function (meta) {
     return !metaCumplida(meta);
   });
-  const cumplidas = deLaArea.filter(metaCumplida);
+  const cumplidas = metas.filter(metaCumplida);
 
   pendientes.forEach(function (meta) {
     const hechos = meta.pasos.filter(function (paso) {
@@ -7918,117 +4570,7 @@ function lineaAhora(ahora) {
   );
 }
 
-// El resumen entero, en texto, tal como le llega a Méntor.
-function resumenParaConsejeros() {
-  const ahora = new Date();
-  const lineas = [];
-
-  lineas.push(lineaAhora(ahora));
-
-  // Quién es (sin el peso)
-  const quien = [];
-  if (perfil.nombre) {
-    quien.push("Se llama " + perfil.nombre);
-  }
-  if (perfil.nacimiento) {
-    quien.push("tiene " + edadDe(perfil.nacimiento) + " años");
-  }
-  if (quien.length > 0) {
-    lineas.push(enFrase(quien) + ".");
-  }
-
-  // Los hábitos y cómo va el día
-  lineas.push("");
-  if (habitos.length === 0) {
-    lineas.push("Hábitos: aún no tiene ninguno.");
-  } else {
-    const dia = resumenDelDia(ahora);
-    lineas.push(
-      "Hábitos (de los " +
-        dia.tocan +
-        " que tocan hoy, lleva hechos " +
-        dia.cumplidos +
-        "):",
-    );
-    habitos.forEach(function (habito) {
-      lineas.push(habitoEnTexto(habito));
-    });
-
-    // Días perfectos (todos los hábitos que tocaban) de los últimos 30
-    let perfectos = 0;
-    const fecha = new Date();
-    for (let i = 0; i < 30; i++) {
-      fecha.setDate(fecha.getDate() - 1);
-      if (nivelDelDia(fecha) === 3) {
-        perfectos++;
-      }
-    }
-    lineas.push("Días perfectos en los últimos 30 días: " + perfectos + ".");
-  }
-
-  // Las metas
-  lineas.push("");
-  const lineasMetas = metasEnTexto();
-  if (lineasMetas.length === 0) {
-    lineas.push("Metas: aún no tiene ninguna.");
-  } else {
-    lineas.push("Metas:");
-    lineasMetas.forEach(function (linea) {
-      lineas.push(linea);
-    });
-  }
-
-  // Los rituales de hoy (la intención; de noche, también el diario)
-  lineas.push("");
-  const ritual = rituales[diaDelRitual()] || {};
-  if (ritual.intencion === undefined) {
-    lineas.push("Intención del día: aún no la ha escrito.");
-  } else if (ritual.intencion === "") {
-    lineas.push("Intención del día: hoy ha preferido no escribirla.");
-  } else {
-    lineas.push("Intención del día: «" + ritual.intencion + "».");
-  }
-  if (esDeNoche()) {
-    if (ritual.examen) {
-      lineas.push(
-        "Diario de la noche (lo escribe en papel, fuera de la app): ya lo ha escrito.",
-      );
-    } else {
-      lineas.push(
-        "Diario de la noche (lo escribe en papel, fuera de la app): aún no.",
-      );
-    }
-  }
-
-  // La última revisión semanal
-  const semanas = Object.keys(revisiones).sort();
-  if (semanas.length > 0) {
-    const lunes = semanas[semanas.length - 1];
-    const revision = revisiones[lunes];
-    lineas.push("");
-    lineas.push(
-      "Última revisión semanal (" + nombreSemana(lunes).toLowerCase() + "):",
-    );
-    if (revision.cumplido) {
-      lineas.push("- ¿Cumplió el propósito anterior? " + revision.cumplido);
-    }
-    if (revision.bien) {
-      lineas.push("- Lo que fue bien: «" + revision.bien + "»");
-    }
-    if (revision.costado) {
-      lineas.push("- Lo que costó: «" + revision.costado + "»");
-    }
-    if (revision.proposito) {
-      lineas.push(
-        "- Su propósito para la semana siguiente: «" + revision.proposito + "»",
-      );
-    }
-  }
-
-  return lineas.join("\n");
-}
-
-// ---------- El resumen para Prometheus ----------
+// ---------- Las piezas de los números ----------
 
 // Una fecha corta con su día de la semana: "2026-10-16" → «vie, 16 oct».
 function fechaConDia(clave) {
@@ -8180,8 +4722,8 @@ function entrenoEnTexto(entreno) {
   return texto + ".";
 }
 
-// ---------- Trozos de los resúmenes de Prometheus y de los especialistas ----------
-// Cada uno da sus líneas; cada resumen junta los que tocan a su consejero.
+// ---------- Trozos del resumen ----------
+// Cada uno da sus líneas; el resumen las junta.
 
 // Quién es: «Se llama Joel, tiene 22 años y mide 178 cm.» (o null si no
 // hay nada en el perfil).
@@ -8203,7 +4745,7 @@ function lineaQuien() {
 }
 
 // El peso: los 20 últimos y cuánto ha cambiado del primero al último.
-// datos: las estadísticas (bloque 27).
+// datos: las estadísticas (bloque 20).
 function lineasPeso(datos) {
   const pesos = datos.peso.pesos;
   if (pesos.length === 0) {
@@ -8303,32 +4845,6 @@ function lineasSueno(datos) {
   return lineas;
 }
 
-// El sueño en una línea (para los especialistas): «Sueño: de media, 7 h
-// 44 min en los últimos 7 días (5 noches); en los 7 anteriores, 7 h 42 min
-// (5 noches).»
-function lineasSuenoEnBreve(datos) {
-  const semana = datos.sueno.semana;
-  const antes = datos.sueno.antes;
-  if (semana.media === null) {
-    return ["Sueño: no hay noches apuntadas en los últimos 7 días."];
-  }
-  let linea =
-    "Sueño: de media, " +
-    textoHoras(semana.media) +
-    " en los últimos 7 días (" +
-    textoNoches(semana.noches) +
-    ")";
-  if (antes.media !== null) {
-    linea +=
-      "; en los 7 anteriores, " +
-      textoHoras(antes.media) +
-      " (" +
-      textoNoches(antes.noches) +
-      ")";
-  }
-  return [linea + "."];
-}
-
 // Cuántos entrenos ha hecho cada semana (las últimas 8; la última es esta).
 function lineaEntrenosPorSemana(ahora) {
   const lunes = lunesDe(ahora);
@@ -8421,19 +4937,24 @@ function juntarTrozos(trozos) {
     .join("\n\n");
 }
 
-// El resumen para Prometheus: los números. Las cifras de los hábitos (las
-// del laboratorio), el peso, cada noche de sueño (con cómo le fue ese día
-// con los hábitos, para que pueda ver si van juntos), los entrenos con sus
-// series y el progreso de cada ejercicio. Para que no sea demasiado largo:
-// las noches de las últimas 4 semanas, los entrenos de las últimas 8 (30
-// como mucho), los 20 últimos pesos y los 8 ejercicios más recientes, con
-// sus 6 últimas sesiones.
-function resumenParaPrometheus() {
+// ---------- El resumen ----------
+
+// El resumen entero: las cifras de los hábitos (las del laboratorio), las
+// metas, el peso, cada noche de sueño (con cómo me fue ese día con los
+// hábitos, para ver si van juntos), los entrenos con sus series y el
+// progreso de cada ejercicio. Para que no sea demasiado largo: las noches
+// de las últimas 4 semanas, los entrenos de las últimas 8 (30 como mucho),
+// los 20 últimos pesos y los 8 ejercicios más recientes, con sus 6 últimas
+// sesiones. Habla de mí en tercera persona («Se llama…»), como un informe.
+function resumenParaClaude() {
   const ahora = new Date();
   const datos = estadisticas();
 
-  // Quién es: nombre, edad y altura
-  const primero = [lineaAhora(ahora)];
+  // Para qué es, el día y quién es: nombre, edad y altura
+  const primero = [
+    "Estos son mis datos de Ergon, mi app de hábitos. Tenlos en cuenta para aconsejarme.",
+    lineaAhora(ahora),
+  ];
   const quien = lineaQuien();
   if (quien) {
     primero.push(quien);
@@ -8514,9 +5035,16 @@ function resumenParaPrometheus() {
     }
   }
 
+  // Las metas
+  const lineasMetas = metasEnTexto();
+  if (lineasMetas.length > 0) {
+    lineasMetas.unshift("Metas:");
+  }
+
   return juntarTrozos([
     primero,
     lineas,
+    lineasMetas,
     lineasPeso(datos),
     lineasSueno(datos),
     lineasEntrenos(ahora, false),
@@ -8524,232 +5052,46 @@ function resumenParaPrometheus() {
   ]);
 }
 
-// ---------- Los resúmenes de los especialistas (lección 48) ----------
-// Cada especialista ve solo lo de su ámbito: Heracles, el entreno y el
-// cuerpo; Apolo, lo que tiene que ver con la imagen; Deméter, la comida y
-// el peso; Atenea, los estudios y la carrera; Pluto, el dinero (lección
-// 49). Y sus metas: las de la parte de la vida que le toca. De los hábitos, los de su ámbito: por su icono o por su nombre
-// (como los iconos del bloque 4: basta el principio de una palabra, sin
-// tildes ni mayúsculas).
+// ---------- En Archivo ----------
 
-// Las palabras de los hábitos de cada especialista (además del icono).
-// (prettier-ignore: que Prettier no ponga cada palabra en su propia línea)
-// prettier-ignore
-const ambitos = {
-  heracles: {
-    icono: "corona",
-    palabras: ["proteina", "creatina", "suplement", "musculo", "fuerza"],
-  },
-  apolo: {
-    icono: "",
-    palabras: [
-      "piel", "crema", "facial", "rostro", "skincare", "protector", "solar",
-      "pelo", "cabello", "barba", "afeit", "postura", "espalda", "ropa",
-      "vestir", "estilo", "ducha", "dient", "higiene", "perfume", "colonia",
-      "ceja", "peina", "mewing", "sonris",
-    ],
-  },
-  demeter: {
-    icono: "anfora",
-    palabras: [
-      "ayuno", "picar", "snack", "chuche", "bolleria", "frito", "carne",
-      "pescado", "huevo", "leche", "lacteo", "gelatina", "caldo", "comer",
-      "comida", "cena", "almuerzo", "merienda",
-    ],
-  },
-  atenea: {
-    icono: "pergamino",
-    palabras: [
-      "certific", "master", "grado", "univers", "formacion", "curriculum",
-      "entrevista", "linkedin", "carrera", "practica",
-    ],
-  },
-  pluto: {
-    icono: "dracma",
-    palabras: [
-      "deuda", "hucha", "banco", "nomina", "factura", "compra", "precio",
-    ],
-  },
-};
+const cajaResumen = document.querySelector(".resumen-ver");
+const textoResumen = document.getElementById("resumen-texto");
+const estadoResumen = document.getElementById("resumen-estado");
 
-// Los hábitos del ámbito de un especialista: los de su icono, los que
-// tienen una de sus palabras en el nombre y, para Heracles, también los
-// que marcan los entrenos.
-function habitosDeAmbito(especialista) {
-  const ambito = ambitos[especialista];
-  const conEntrenos = Object.values(entrenos).map(function (entreno) {
-    return entreno.habito;
-  });
-  return habitos.filter(function (habito) {
-    if (ambito.icono && iconoDe(habito) === ambito.icono) {
-      return true;
+// Si «Ver el resumen» está abierto, lo vuelve a escribir (los datos pueden
+// haber cambiado). Cerrado no hace falta: se calcula al abrirlo.
+function mostrarResumenClaude() {
+  if (cajaResumen.open) {
+    textoResumen.textContent = resumenParaClaude();
+  }
+}
+
+cajaResumen.addEventListener("toggle", mostrarResumenClaude);
+
+// «Copiar resumen»: lo copia al portapapeles para pegarlo en un chat con
+// Claude. Si el navegador no deja copiar, lo enseña para copiarlo a mano.
+document
+  .getElementById("boton-copiar-resumen")
+  .addEventListener("click", async function () {
+    const resumen = resumenParaClaude();
+    try {
+      await navigator.clipboard.writeText(resumen);
+      estadoResumen.textContent =
+        "Copiado. Pégalo en un chat con Claude y pregúntale lo que quieras.";
+    } catch (error) {
+      cajaResumen.open = true;
+      textoResumen.textContent = resumen;
+      estadoResumen.textContent =
+        "No se ha podido copiar solo: selecciona el resumen de abajo y cópialo.";
     }
-    if (especialista === "heracles" && conEntrenos.includes(habito.id)) {
-      return true;
-    }
-    const palabrasNombre = sinTildes(habito.nombre).split(/[^a-z0-9]+/);
-    return ambito.palabras.some(function (palabra) {
-      return palabrasNombre.some(function (palabraNombre) {
-        return palabraNombre.startsWith(palabra);
-      });
-    });
   });
-}
-
-// Las líneas de los hábitos de un especialista (como en el resumen de
-// Méntor: reglas, racha, constancia y cómo va hoy). que: cómo se llaman
-// en la frase («del deporte»).
-function lineasHabitosDeAmbito(especialista, que) {
-  const suyos = habitosDeAmbito(especialista);
-  if (suyos.length === 0) {
-    return ["Hábitos " + que + ": no tiene ninguno en Ergon."];
-  }
-  return ["Hábitos " + que + ":"].concat(suyos.map(habitoEnTexto));
-}
-
-// Las metas de una parte de la vida («Salud», «Carrera», «Finanzas»), con
-// su título: «Metas de carrera:» y una línea por meta.
-function lineasMetasDeArea(area) {
-  const lineas = metasEnTexto(area);
-  const titulo = "Metas de " + area.toLowerCase();
-  if (lineas.length === 0) {
-    return [titulo + ": no tiene ninguna en Ergon."];
-  }
-  return [titulo + ":"].concat(lineas);
-}
-
-// La primera parte de todos: el día y la hora, y quién es.
-function lineasPrincipio() {
-  const lineas = [lineaAhora(new Date())];
-  const quien = lineaQuien();
-  if (quien) {
-    lineas.push(quien);
-  }
-  return lineas;
-}
-
-// Heracles, el entrenador: quién es, sus hábitos del deporte, sus metas de
-// salud, el peso, los entrenos con sus series, el progreso de cada
-// ejercicio y lo que duerme (para el descanso).
-function resumenParaHeracles() {
-  const ahora = new Date();
-  const datos = estadisticas();
-  return juntarTrozos([
-    lineasPrincipio(),
-    lineasHabitosDeAmbito("heracles", "del deporte"),
-    lineasMetasDeArea("Salud"),
-    lineasPeso(datos),
-    lineasEntrenos(ahora, false),
-    lineasProgreso(),
-    lineasSuenoEnBreve(datos),
-  ]);
-}
-
-// Apolo, la imagen: quién es, sus hábitos de cuidado, lo que duerme y
-// cuánto entrena.
-function resumenParaApolo() {
-  const ahora = new Date();
-  const datos = estadisticas();
-  return juntarTrozos([
-    lineasPrincipio(),
-    lineasHabitosDeAmbito("apolo", "de cuidado personal"),
-    lineasSuenoEnBreve(datos),
-    lineasEntrenos(ahora, true),
-  ]);
-}
-
-// Deméter, la comida: quién es, sus hábitos de comida y bebida, sus metas
-// de salud, el peso, cuánto entrena y lo que duerme.
-function resumenParaDemeter() {
-  const ahora = new Date();
-  const datos = estadisticas();
-  return juntarTrozos([
-    lineasPrincipio(),
-    lineasHabitosDeAmbito("demeter", "de comida y bebida"),
-    lineasMetasDeArea("Salud"),
-    lineasPeso(datos),
-    lineasEntrenos(ahora, true),
-    lineasSuenoEnBreve(datos),
-  ]);
-}
-
-// Atenea, los estudios y la carrera: quién es, sus hábitos de estudio y
-// de aprendizaje y sus metas de carrera.
-function resumenParaAtenea() {
-  return juntarTrozos([
-    lineasPrincipio(),
-    lineasHabitosDeAmbito("atenea", "de estudio y aprendizaje"),
-    lineasMetasDeArea("Carrera"),
-  ]);
-}
-
-// Pluto, el dinero: quién es, sus hábitos de dinero y sus metas de
-// finanzas (Ergon no sabe nada de sus cuentas).
-function resumenParaPluto() {
-  return juntarTrozos([
-    lineasPrincipio(),
-    lineasHabitosDeAmbito("pluto", "de dinero"),
-    lineasMetasDeArea("Finanzas"),
-  ]);
-}
-
-// La ventana «Lo que ve…»: el resumen que recibe un consejero, tal cual, y
-// la casilla para compartirlo o no. La abre «Lo que ve Méntor» (o el
-// consejero que sea), debajo de cada charla (bloque 25).
-const ventanaContexto = document.getElementById("ventana-contexto");
-const casillaCompartir = document.getElementById("compartir-datos");
-
-// La sala cuya ventana está abierta (la de un consejero: salas.mentor,
-// salas.heracles…).
-let salaContexto = null;
-
-// Pone en la ventana el nombre del consejero y su resumen (o que no se
-// comparte nada).
-function mostrarContexto() {
-  const sala = salaContexto;
-  const compartir = compartirDatos(sala.consejero);
-  document.getElementById("contexto-titulo").textContent =
-    "Lo que ve " + sala.nombre;
-  document.getElementById("contexto-explicacion").textContent =
-    "Con cada mensaje, " +
-    sala.nombre +
-    " recibe este resumen de tus datos de Ergon. Lo prepara la app en el momento; no ve nada más.";
-  document.getElementById("compartir-texto").textContent =
-    "Compartir mis datos con " + sala.nombre;
-  casillaCompartir.checked = compartir;
-
-  const texto = document.getElementById("contexto-texto");
-  if (compartir) {
-    texto.textContent = sala.resumen();
-  } else {
-    texto.textContent =
-      "No compartes tus datos: " + sala.nombre + " solo ve lo que le escribes.";
-  }
-}
-
-// Abre la ventana con lo que ve el consejero de una sala.
-function abrirContexto(sala) {
-  salaContexto = sala;
-  mostrarContexto();
-  ventanaContexto.showModal();
-}
-
-// La casilla: se guarda para ese consejero (y se sincroniza).
-casillaCompartir.addEventListener("change", function () {
-  ajustesConsejeros[claveCompartir(salaContexto.consejero)] =
-    casillaCompartir.checked;
-  guardarAjustesConsejeros();
-  mostrarContexto();
-});
-
-cerrarAlTocarFuera(ventanaContexto);
 
 // ==========================================================================
-// 27. PROMETHEUS · ESTADÍSTICAS
+// 20. PROMETHEUS · ESTADÍSTICAS
 // Los números de la pestaña Prometheus. Salen de los mismos datos y de las
 // mismas funciones que el resto de la app (racha, constancia, resumen del
 // día…), así siempre cuadran con lo que se ve en Hoy y en el mosaico.
-// Aquí solo se calcula; el bloque 28 lo dibuja.
+// Aquí solo se calcula; el bloque 21 lo dibuja.
 // ==========================================================================
 
 // Los días de la semana, de lunes a domingo: el nombre y su abreviatura.
@@ -9417,15 +5759,13 @@ function senalesDe(datos) {
 }
 
 // ==========================================================================
-// 28. PROMETHEUS · EL LABORATORIO
-// Dibuja la pestaña Prometheus con los números del bloque 27: el anillo de
+// 21. PROMETHEUS · EL LABORATORIO
+// Dibuja la pestaña Prometheus con los números del bloque 20: el anillo de
 // hoy, las cifras, las columnas de cada semana, las barras de la semana
 // tipo, el peso, el sueño, los entrenos, el progreso en el gimnasio y cada
 // disciplina. Las columnas y los puntos enseñan su dato al pasar por
 // encima o al tocarlos, y las gráficas tienen sus datos también en una
-// tabla («Ver los datos»). Al final, las dos vistas de la pestaña: los
-// datos y hablar con Prometheus (la charla es la del bloque 25). El estilo
-// futurista está en style.css, bloque 21.
+// tabla («Ver los datos»). El estilo futurista está en style.css, bloque 20.
 // ==========================================================================
 
 // El cuadrito con el dato de una columna o de un punto.
@@ -10421,8 +6761,8 @@ function mostrarPrometheus() {
   senales = senalesDe(datos);
 }
 
-// Los botones de apuntar, arriba del laboratorio: el sueño (bloque 29), un
-// entreno (bloque 30) y el peso (en la ventana del perfil, bloque 19).
+// Los botones de apuntar, arriba del laboratorio: el sueño (bloque 22), un
+// entreno (bloque 23) y el peso (en la ventana del perfil, bloque 14).
 // (Los dos primeros, dentro de una función: así no reciben el evento del
 // clic como si fuera el día o el entreno que abrir.)
 document
@@ -10447,50 +6787,11 @@ document
     dibujarProgreso();
   });
 
-// La vista del laboratorio que se está viendo: "datos" o "charla" (hablar
-// con Prometheus). Al abrir la app, los datos; luego se recuerda mientras
-// la app sigue abierta.
-let vistaLab = "datos";
-
-// Enseña la vista elegida del laboratorio e ilumina su botón (aria-pressed
-// le dice al lector de pantalla cuál está pulsado). En la de hablar, la
-// charla empieza abajo, en lo último que se ha dicho (bloque 25); las
-// señales solo pasan en la de los datos.
-function mostrarVistaLab() {
-  const enCharla = vistaLab === "charla";
-  document.getElementById("lab-vista-datos").hidden = enCharla;
-  document.getElementById("lab-vista-charla").hidden = !enCharla;
-  document.querySelectorAll(".lab-vista").forEach(function (boton) {
-    const activa = boton.dataset.vista === vistaLab;
-    boton.classList.toggle("activa", activa);
-    boton.setAttribute("aria-pressed", String(activa));
-  });
-  esconderDato();
-
-  if (enCharla) {
-    pararSenales();
-    mostrarSala(salas.prometheus);
-    irAlFinal();
-    enfocarCampoCharla(salas.prometheus);
-  } else {
-    iniciarSenales();
-    window.scrollTo(0, 0);
-  }
-}
-
-// Los botones «Datos» y «Hablar».
-document.querySelectorAll(".lab-vista").forEach(function (boton) {
-  boton.addEventListener("click", function () {
-    vistaLab = boton.dataset.vista;
-    mostrarVistaLab();
-  });
-});
-
 // ==========================================================================
-// 29. PROMETHEUS · APUNTAR EL SUEÑO
+// 22. PROMETHEUS · APUNTAR EL SUEÑO
 // Cada noche se guarda por el día en que me levanté: a qué hora me acosté,
 // a qué hora me levanté y cómo dormí. Se apunta en la tarjeta de la mañana
-// (bloque 12) o en su ventana («+ Sueño» en Prometheus, o al tocar lo de
+// (bloque 8) o en su ventana («+ Sueño» en Prometheus, o al tocar lo de
 // anoche en Hoy), que sirve también para cambiarla o borrarla.
 // ==========================================================================
 
@@ -10516,7 +6817,7 @@ function minutosDormidos(acostarse, levantarse) {
 }
 
 // Los minutos de una noche: los dormidos de verdad si los midió un reloj
-// (los trae Salud, bloque 31: «dormido»); si no, de la hora de acostarse
+// (los trae Salud, bloque 24: «dormido»); si no, de la hora de acostarse
 // a la de levantarse.
 function minutosDeNoche(noche) {
   if (typeof noche.dormido === "number") {
@@ -10762,7 +7063,7 @@ document
 cerrarAlTocarFuera(ventanaSueno);
 
 // ==========================================================================
-// 30. PROMETHEUS · APUNTAR LOS ENTRENOS
+// 23. PROMETHEUS · APUNTAR LOS ENTRENOS
 // Cada entreno guarda el día, el tipo, los minutos, la intensidad (del 1 al
 // 10), una nota y, en los de gimnasio, los ejercicios con sus series
 // (repeticiones y kilos). Puede marcar también un hábito de casilla (el
@@ -11273,13 +7574,13 @@ document
   });
 
 // ==========================================================================
-// 31. SUEÑO · DESDE SALUD DEL IPHONE
+// 24. SUEÑO · DESDE SALUD DEL IPHONE
 // Ergon no puede leer la app Salud (solo las apps nativas pueden), pero un
 // atajo de la app Atajos sí: lee el «Análisis del sueño» de los últimos
 // días y lo manda a la función «salud» de Supabase con un código tuyo. La
 // función saca de ahí cada noche y la guarda como si la hubieras apuntado
 // («sueno:<día>», con fuente: "salud"); Ergon la baja al volver a él, y
-// por la mañana solo queda decir cómo dormiste (bloque 12). En Archivo
+// por la mañana solo queda decir cómo dormiste (bloque 8). En Archivo
 // están el código y los pasos para crear el atajo; en la tarjeta del
 // sueño, el botón «Traer de Salud» (en el iPhone que tiene el atajo).
 // ==========================================================================
@@ -11299,11 +7600,6 @@ let errorSalud = "";
 // dispositivo: no va a la nube ni a la copia)
 function atajoSaludAqui() {
   return localStorage.getItem("ergon-atajo-salud") === "si";
-}
-
-// ¿Es un iPhone (o un iPad)? Solo ahí están las apps Salud y Atajos.
-function esIphone() {
-  return /iPhone|iPad|iPod/.test(navigator.userAgent);
 }
 
 // El botón «Traer de Salud» de la tarjeta del sueño: un enlace que abre el
@@ -11339,7 +7635,7 @@ function cuandoFue(momento) {
 // Dibuja la sección «Sueño desde Salud» (en Archivo), solo con la cuenta
 // abierta: cómo está el código, el código recién creado, la casilla de
 // este iPhone y, en los pasos del atajo, la dirección de la función y la
-// clave publicable (las mismas del bloque 21; no son secretas).
+// clave publicable (las mismas del bloque 16; no son secretas).
 function mostrarSalud() {
   const seccion = document.getElementById("seccion-salud");
   seccion.hidden = !hayNube() || !sesion;
@@ -11391,7 +7687,7 @@ async function revisarSalud() {
     estadoSalud = await llamarALaFuncion("salud", { accion: "estado" });
     errorSalud = "";
   } catch (error) {
-    errorSalud = textoErrorConsejero(error);
+    errorSalud = textoErrorFuncion(error);
   }
   mostrarSalud();
 }
@@ -11421,7 +7717,7 @@ async function crearCodigoSalud() {
       localStorage.setItem("ergon-atajo-salud", "si");
     }
   } catch (error) {
-    errorSalud = textoErrorConsejero(error);
+    errorSalud = textoErrorFuncion(error);
   }
   mostrarSalud();
   mostrarRituales();
@@ -11460,9 +7756,9 @@ document.getElementById("salud-aqui").addEventListener("change", function () {
 });
 
 // ==========================================================================
-// 32. BARRA SUPERIOR Y NAVEGACIÓN
+// 25. BARRA SUPERIOR Y NAVEGACIÓN
 // Arriba, el nombre de la pantalla y la fecha. Abajo, los botones:
-// Hoy · Mosaico · Méntor · Prometheus · Metas · Archivo.
+// Hoy · Mosaico · Prometheus · Metas · Archivo.
 // ==========================================================================
 
 const pantallas = document.querySelectorAll(".pantalla");
@@ -11494,10 +7790,6 @@ function mostrarPantalla(nombre) {
     mostrarHistorial();
   }
 
-  // La conversación con Méntor no tiene botón abajo: su título es este (si
-  // la pantalla tiene botón, el bucle de abajo lo cambia)
-  tituloPantalla.textContent = "Méntor";
-
   botonesNavegacion.forEach(function (boton) {
     const esLaActiva = boton.dataset.destino === nombre;
     boton.classList.toggle("activa", esLaActiva);
@@ -11508,15 +7800,10 @@ function mostrarPantalla(nombre) {
     }
   });
 
-  // Mientras se habla con Méntor, la barra de abajo se esconde (la clase
-  // «conversando» del body lo hace en style.css)
-  document.body.classList.toggle("conversando", nombre === "mentor");
-
   // En Prometheus, toda la app se vuelve el laboratorio: la clase
   // «en-prometheus» del body oscurece el fondo y las barras (style.css,
-  // bloque 21), y la franja de la hora del móvil (theme-color) pasa a
-  // oscura. Las señales solo van pasando mientras se ven los datos (las
-  // pone en marcha mostrarVistaLab, abajo)
+  // bloque 20), y la franja de la hora del móvil (theme-color) pasa a
+  // oscura. Las señales solo van pasando mientras se ve Prometheus
   const enPrometheus = nombre === "prometheus";
   document.body.classList.toggle("en-prometheus", enPrometheus);
   document
@@ -11527,47 +7814,25 @@ function mostrarPantalla(nombre) {
     pararSenales();
   }
 
-  // La conversación no se recuerda: al volver a abrir la app, se empieza en
-  // la pantalla de antes
-  if (nombre !== "mentor") {
-    localStorage.setItem("ergon-pantalla", nombre);
-  }
+  // Se recuerda para la próxima vez que se abra la app
+  localStorage.setItem("ergon-pantalla", nombre);
 
-  // La pestaña Méntor empieza abajo, en lo último que se ha dicho (bloque
-  // 25); Prometheus, en la vista que estaba (bloque 28); las demás, arriba
-  if (nombre === "charla") {
-    mostrarSala(salas[consejeroDeLaPestana]);
-    irAlFinal();
-    enfocarCampoCharla(salas[consejeroDeLaPestana]);
-  } else if (enPrometheus) {
-    mostrarVistaLab();
-  } else {
-    window.scrollTo(0, 0);
+  // Prometheus pone en marcha sus señales; todas empiezan arriba
+  if (enPrometheus) {
+    iniciarSenales();
   }
+  window.scrollTo(0, 0);
 }
 
-// Cada botón de la barra abre su pantalla. En el PC la barra se ve también
-// durante una conversación con Méntor: si ya hay algo respondido, pregunta
-// antes de salir.
+// Cada botón de la barra abre su pantalla.
 botonesNavegacion.forEach(function (boton) {
-  boton.addEventListener("click", async function () {
-    if (conversacionEmpezada()) {
-      const salir = await preguntar(
-        conversacionActual.salir,
-        "Salir",
-        "Seguir",
-      );
-      if (!salir) {
-        return;
-      }
-      respuestas = {};
-    }
+  boton.addEventListener("click", function () {
     mostrarPantalla(boton.dataset.destino);
   });
 });
 
 // ==========================================================================
-// 33. APP INSTALABLE (SERVICE WORKER)
+// 26. APP INSTALABLE (SERVICE WORKER)
 // sw.js guarda una copia de la app para poder instalarla y usarla sin conexión.
 // ==========================================================================
 
@@ -11576,7 +7841,7 @@ if ("serviceWorker" in navigator) {
 }
 
 // ==========================================================================
-// 34. INICIO
+// 27. INICIO
 // Lo que pasa al abrir la app.
 // ==========================================================================
 
@@ -11584,9 +7849,7 @@ if ("serviceWorker" in navigator) {
 function actualizarTodo() {
   mostrarCuenta();
   mostrarSalud();
-  mostrarCharlas();
   mostrarRituales();
-  mostrarRevisionEnHoy();
   mostrarHabitos();
   mostrarHistorial();
   mostrarConstancia();
@@ -11594,31 +7857,37 @@ function actualizarTodo() {
   mostrarPrometheus();
   mostrarMetas();
   mostrarPerfil();
-  mostrarRevisiones();
+  mostrarResumenClaude();
   mostrarAvisoCopia();
 }
 
-// Al abrir: dibujar todo y poner la cita y la fecha. La primera vez (sin
-// datos), la bienvenida de Méntor; si no, la última pantalla usada.
+// Al abrir: dibujar todo, poner la cita y la fecha y volver a la última
+// pantalla usada (la que ya no existe, como la antigua de Méntor, lleva a
+// Hoy).
 actualizarTodo();
 mostrarCitaDelDia();
 mostrarFecha();
 
-if (tocaBienvenida()) {
-  abrirConversacion(conversacionBienvenida);
+const pantallaGuardada = localStorage.getItem("ergon-pantalla");
+const selectorPantalla = '.pantalla[data-pantalla="' + pantallaGuardada + '"]';
+if (document.querySelector(selectorPantalla)) {
+  mostrarPantalla(pantallaGuardada);
 } else {
-  mostrarPantalla(localStorage.getItem("ergon-pantalla") || "hoy");
+  mostrarPantalla("hoy");
 }
 
-// Con la cuenta abierta, sincronizar nada más abrir y, después, revisar los
-// avisos de este dispositivo (bloque 23), cómo van los consejeros (24) y el
-// código de Salud (31).
-sincronizar().then(revisarAvisos).then(revisarConsejeros).then(revisarSalud);
+// Con la cuenta abierta, sincronizar nada más abrir y, después, apagar los
+// recordatorios antiguos y revisar los avisos de este dispositivo (bloque
+// 18) y el código de Salud (24).
+sincronizar()
+  .then(apagarRecordatoriosAntiguos)
+  .then(revisarAvisos)
+  .then(revisarSalud);
 
 // En el iPhone, la app puede quedarse abierta de fondo y volver horas
 // después. Al volver (visibilitychange): si ya es otro día, se recarga para
-// que «hoy» sea hoy; si es el mismo, se vuelven a dibujar los rituales (por
-// si ha llegado la noche) y se sincroniza.
+// que «hoy» sea hoy; si es el mismo, se vuelve a dibujar el sueño de anoche
+// (de noche no sale) y se sincroniza.
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState !== "visible") {
     return;
@@ -11627,7 +7896,6 @@ document.addEventListener("visibilitychange", function () {
     location.reload();
   } else {
     mostrarRituales();
-    mostrarRevisionEnHoy();
     // Por si se ha cambiado algo en otro dispositivo mientras tanto
     sincronizar();
   }

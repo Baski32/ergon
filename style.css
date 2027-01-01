@@ -3,7 +3,7 @@
    Estilo de la antigua Grecia y Roma: mármol, terracota, bronce y oliva.
    Fuentes: Cinzel (títulos) y EB Garamond (texto).
    La pestaña Prometheus es la excepción: un laboratorio futurista, oscuro
-   y con las letras del sistema (bloque 21).
+   y con las letras del sistema (bloque 20).
 
    ÍNDICE
     1. Colores
@@ -13,22 +13,21 @@
     5. Botones
     6. Iconos
     7. Hoy · Cita del día
-    8. Hoy · Rituales y recordatorios
+    8. Hoy · Sueño de anoche
     9. Hoy · Aviso de copia
    10. Hoy · Lista de hábitos
    11. Hoy · Llama de Prometeo
    12. Hoy · Semana
    13. Hoy · Constancia
-   14. Ventanas (editar hábito, meta y perfil; sueño y entreno; avisos)
-   15. Méntor · Conversación y charlas
-   16. Mosaico del mes
-   17. Metas · Tarjetas
-   18. Metas · Laureles (metas cumplidas)
-   19. Archivo · Cuenta, recordatorios, consejeros, Salud, perfil y revisiones
-   20. Archivo · Copia de seguridad y empezar de cero
-   21. Prometheus · El laboratorio
-   22. Navegación
-   23. Escritorio (pantallas anchas)
+   14. Ventanas (hábito, meta y perfil; sueño y entreno; avisos)
+   15. Mosaico del mes
+   16. Metas · Tarjetas
+   17. Metas · Laureles (metas cumplidas)
+   18. Archivo · Cuenta, recordatorios, Salud, perfil y resumen
+   19. Archivo · Copia de seguridad y empezar de cero
+   20. Prometheus · El laboratorio
+   21. Navegación
+   22. Escritorio (pantallas anchas)
    ========================================================================== */
 
 /* ==========================================================================
@@ -238,14 +237,10 @@ body {
   cursor: pointer;
 }
 
-/* Botones de texto pequeños, sin marco: «Hoy no», «Prefiero no decirlo», la
-   × de quitar un paso o un peso… */
+/* Botones de texto pequeños, sin marco: «Hoy no», la × de quitar un peso… */
 .ritual-hoy-no,
-.mentor-saltar,
-.mentor-quitar,
 .perfil-borrar,
-.cuenta-apartados,
-.charla-reintentar {
+.cuenta-apartados {
   padding: 4px 0;
   font-family: inherit;
   font-size: 0.9rem;
@@ -256,11 +251,8 @@ body {
 }
 
 .ritual-hoy-no:hover,
-.mentor-saltar:hover,
-.mentor-quitar:hover,
 .perfil-borrar:hover,
-.cuenta-apartados:hover,
-.charla-reintentar:hover {
+.cuenta-apartados:hover {
   color: var(--terracota);
 }
 
@@ -316,7 +308,7 @@ body {
 /* ==========================================================================
    6. ICONOS
    Los diez iconos clásicos de los hábitos, en bronce, y el selector para
-   elegirlos (en la ventana de editar y en Méntor).
+   elegirlos (en la ventana del hábito).
    ========================================================================== */
 
 /* Un icono: líneas finas del color del texto (currentColor). Las partes
@@ -426,15 +418,13 @@ body {
 }
 
 /* ==========================================================================
-   8. HOY · RITUALES Y RECORDATORIOS
-   La intención de la mañana, el sueño de anoche, el diario de la noche (en
-   tinta y oro, como un templo a la luz de las antorchas), la revisión del
-   domingo y las líneas que recuerdan la intención, la noche apuntada y el
-   propósito de la semana.
+   8. HOY · SUEÑO DE ANOCHE
+   Por la mañana, la tarjeta para apuntar cómo dormí o, si ya está, una
+   línea que lo recuerda. (Hasta el 1 ene 2027 había también la intención
+   del día, el diario de la noche y la revisión del domingo.)
    ========================================================================== */
 
-/* Las cajas de los rituales: una cosa debajo de otra. Ocultas si están
-   vacías (display: flex ganaría al atributo hidden) */
+/* La caja del sueño de anoche. Oculta si está vacía (display: flex ganaría al atributo hidden) */
 .rituales {
   display: flex;
   flex-direction: column;
@@ -457,7 +447,7 @@ body {
   border-radius: 6px;
 }
 
-/* «Intención del día», «Diario de la noche»… */
+/* «Sueño de anoche» */
 .ritual-titulo {
   margin: 0;
   font-family: "Cinzel", serif;
@@ -469,30 +459,6 @@ body {
 .ritual-texto {
   margin: 0;
   font-size: 0.95rem;
-}
-
-/* El campo y su botón, en fila */
-.ritual-fila {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ritual-fila input {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--tinta);
-  background-color: #fffdf8;
-  border: 1px solid var(--bronce);
-  border-radius: 4px;
-}
-
-.ritual-fila input:focus {
-  outline: none;
-  border-color: var(--terracota);
 }
 
 .ritual .ritual-hoy-no {
@@ -592,34 +558,9 @@ body {
   gap: 18px;
 }
 
-/* El diario de la noche: fondo de tinta, letras de mármol y detalles en oro */
-.ritual-noche {
-  color: var(--marmol);
-  background-color: var(--tinta);
-  border-color: var(--oro);
-}
-
-.ritual-noche .ritual-titulo {
-  color: var(--oro);
-}
-
-/* La intención de la mañana (en la tarjeta de la noche), más pequeña */
-.ritual-recuerdo {
-  margin: 0;
-  font-size: 0.85rem;
-  opacity: 0.85;
-}
-
-/* «Ya lo he escrito», en oro sobre la tinta */
-.ritual-noche .boton-principal {
-  align-self: flex-start;
-  color: var(--tinta);
-  background-color: var(--oro);
-}
-
-/* Recordatorios de una línea («Intención de hoy: …», «Propósito de la
-   semana: …»): cursiva con una raya dorada a la izquierda. La intención es
-   un botón: al tocarla se puede cambiar */
+/* La línea que recuerda la noche apuntada («Anoche: …»): cursiva con una
+   raya dorada a la izquierda. Es un botón: al tocarla se abre la ventana
+   del sueño para cambiarla */
 .recordatorio {
   display: block;
   /* border-box: el relleno y la raya dorada caben dentro del 100 % (si no,
@@ -863,7 +804,7 @@ button.recordatorio {
   cursor: pointer;
 }
 
-/* Ficha recién creada por Méntor: un brillo dorado que se apaga */
+/* Ficha recién creada: un brillo dorado que se apaga */
 .lista-habitos li.recien-creado {
   animation: brillar 1.6s ease-out;
 }
@@ -1169,11 +1110,11 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   14. VENTANAS (EDITAR HÁBITO, META Y PERFIL; SUEÑO Y ENTRENO; AVISOS)
+   14. VENTANAS (HÁBITO, META Y PERFIL; SUEÑO Y ENTRENO; AVISOS)
    Las ventanas <dialog> que se abren encima de la pantalla: editar un
    hábito, editar una meta, el perfil, el sueño, el entreno (con sus
    ejercicios y series) y los avisos de Ergon (en lugar de alert y
-   confirm). Los círculos de los días también se usan en Méntor.
+   confirm).
    ========================================================================== */
 
 /* La ventana: mármol con marco de bronce, centrada encima de todo. Si no
@@ -1679,997 +1620,10 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   15. MÉNTOR · CONVERSACIÓN Y CHARLA
-   Burbujas como en un chat: Méntor a la izquierda, mis respuestas a la
-   derecha y, debajo de la última pregunta, la forma de responder. Al
-   final, las charlas (la de la pestaña Méntor y la de Prometheus, que
-   usan las mismas burbujas; la de Prometheus se oscurece en el bloque
-   21).
-   ========================================================================== */
-
-/* La conversación: una columna de burbujas */
-.conversacion {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 24px;
-}
-
-/* Cada burbuja: aparece subiendo un poco (animación «aparecer») */
-.burbuja {
-  max-width: 82%;
-  margin: 0;
-  padding: 10px 14px;
-  font-family: inherit;
-  font-size: 1rem;
-  line-height: 1.35;
-  border-radius: 16px;
-  animation: aparecer 0.2s ease-out;
-}
-
-@keyframes aparecer {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Méntor (y Prometheus, en su charla): a la izquierda, en mármol blanco.
-   margin-left deja sitio a su cara */
-.burbuja-mentor,
-.burbuja-prometheus {
-  position: relative;
-  align-self: flex-start;
-  margin-left: 42px;
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-bottom-left-radius: 4px;
-}
-
-/* La cara de Méntor (el busto de bronce), abajo a la izquierda de su
-   burbuja. border-radius y overflow recortan el dibujo en un círculo; la
-   sombra hace un fino aro dorado */
-.mentor-cara {
-  position: absolute;
-  left: -42px;
-  bottom: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--oro);
-}
-
-/* Si Méntor dice dos cosas seguidas, su cara solo sale en la última */
-.burbuja-mentor:has(+ .burbuja-mentor) .mentor-cara {
-  visibility: hidden;
-}
-
-/* Mis respuestas: a la derecha, en terracota. Son botones: al tocarlas se
-   pueden cambiar */
-.burbuja-mia {
-  align-self: flex-end;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-align: left;
-  color: var(--marmol);
-  background-color: var(--terracota);
-  border: none;
-  border-bottom-right-radius: 4px;
-  cursor: pointer;
-}
-
-.burbuja-mia:hover {
-  opacity: 0.9;
-}
-
-.burbuja-mia .icono {
-  color: var(--marmol);
-}
-
-/* «Méntor está escribiendo…»: tres puntos que suben y bajan */
-.escribiendo {
-  display: flex;
-  gap: 4px;
-  padding: 15px 16px;
-}
-
-.escribiendo span {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background-color: var(--bronce);
-  animation: punto 0.5s ease-in-out infinite alternate;
-}
-
-.escribiendo span:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.escribiendo span:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-@keyframes punto {
-  from {
-    opacity: 0.3;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-3px);
-  }
-}
-
-/* Mi zona para responder: a la derecha, como mis burbujas */
-.mentor-respuesta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-/* Días, iconos y resumen ocupan todo el ancho */
-.mentor-respuesta .habito-dias,
-.mentor-respuesta .selector-iconos,
-.mentor-resumen {
-  width: 100%;
-}
-
-/* Botones de las opciones: píldoras con borde terracota. La que ya estaba
-   elegida (al cambiar una respuesta), rellena */
-.mentor-opciones {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.mentor-opciones button {
-  padding: 9px 14px;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--terracota);
-  background-color: #fffdf8;
-  border: 1px solid var(--terracota);
-  border-radius: 18px;
-  cursor: pointer;
-}
-
-.mentor-opciones button:hover,
-.mentor-opciones button.elegida {
-  color: var(--marmol);
-  background-color: var(--terracota);
-}
-
-/* La burbuja para escribir: el campo y «Enviar» en fila. font-size de
-   1rem (16px) para que el iPhone no haga zoom al tocarla */
-.mentor-escribir {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.mentor-escribir input,
-.mentor-escribir textarea {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 14px;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--tinta);
-  background-color: #fffdf8;
-  border: 1px solid var(--bronce);
-  border-radius: 18px;
-}
-
-/* El párrafo (revisión semanal): un cuadro de varias líneas, con las
-   esquinas menos redondas, que solo se estira hacia abajo. El botón,
-   abajo a la derecha */
-.mentor-escribir textarea {
-  border-radius: 12px;
-  resize: vertical;
-}
-
-.mentor-parrafo {
-  align-items: flex-end;
-}
-
-.mentor-escribir textarea:focus,
-.mentor-escribir input:focus {
-  outline: none;
-  border-color: var(--terracota);
-}
-
-.mentor-escribir .boton-principal {
-  border-radius: 18px;
-}
-
-/* La unidad detrás del número: «10000 pasos» */
-.mentor-unidad {
-  font-size: 0.95rem;
-  color: var(--bronce);
-}
-
-/* El fallo («Necesito un número mayor que 0.»). Vacío, no ocupa sitio */
-.mentor-error {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--terracota);
-}
-
-.mentor-error:empty {
-  display: none;
-}
-
-/* «‹ Atrás» y «Salir»: texto pequeño en bronce */
-.mentor-acciones {
-  display: flex;
-  gap: 18px;
-}
-
-.mentor-acciones button {
-  padding: 4px 0;
-  font-family: inherit;
-  font-size: 0.9rem;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.mentor-acciones button:hover {
-  color: var(--terracota);
-}
-
-/* El resumen final: una tarjeta con doble marco dorado, como los laureles.
-   box-sizing: border-box hace que el relleno y el borde quepan dentro de su
-   width: 100% (si no, se saldría por la izquierda) */
-.mentor-resumen {
-  box-sizing: border-box;
-  padding: 14px 16px;
-  background-color: #fffdf8;
-  border: 1px solid var(--oro);
-  border-radius: 6px;
-  box-shadow:
-    inset 0 0 0 3px #fffdf8,
-    inset 0 0 0 4px var(--oro);
-}
-
-.mentor-resumen p {
-  margin: 4px 0 0;
-  font-size: 0.95rem;
-  color: var(--bronce);
-}
-
-/* El nombre del hábito, con su icono, arriba */
-.mentor-resumen .mentor-resumen-nombre {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 6px;
-  font-family: "Cinzel", serif;
-  font-size: 1.05rem;
-  color: var(--tinta);
-}
-
-/* Los botones del resumen («Crear hábito», «Empezar sin hábitos»…), de
-   lado a lado. ~ elige a los hermanos que van después de la tarjeta */
-.mentor-resumen ~ .boton-principal,
-.mentor-resumen ~ .boton-secundario {
-  align-self: stretch;
-}
-
-/* Las líneas del resumen y mis burbujas respetan los saltos de línea (los
-   pasos de una meta van uno por línea) */
-.mentor-resumen p,
-.burbuja-mia {
-  white-space: pre-line;
-}
-
-/* La lista que se va llenando (los pasos de una meta), numerada, con la ×
-   de quitar al final de cada paso */
-.mentor-lista {
-  align-self: stretch;
-  margin: 0;
-  padding: 8px 12px 8px 34px;
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-radius: 6px;
-}
-
-.mentor-lista li {
-  padding: 3px 0;
-}
-
-.mentor-quitar {
-  margin-left: 8px;
-  padding: 0 4px;
-  font-size: 1.1rem;
-  line-height: 1;
-}
-
-/* «Añadir» (el botón de la lista), redondo como el campo */
-.mentor-escribir .boton-secundario {
-  border-radius: 18px;
-}
-
-/* ---------- Las charlas (Méntor y Prometheus) ---------- */
-
-/* Arriba: «‹ Conversaciones» a la izquierda y «+ Nueva» a la derecha */
-.charla-barra {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.charla-barra[hidden] {
-  display: none;
-}
-
-.charla-barra button {
-  padding: 6px 0;
-  font-family: inherit;
-  font-size: 0.95rem;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.charla-barra button:hover {
-  color: var(--terracota);
-}
-
-/* El día en que empezó la conversación, centrado y pequeño */
-.charla-fecha {
-  align-self: center;
-  margin: 0;
-  font-size: 0.85rem;
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  color: var(--bronce);
-}
-
-/* Las respuestas de Méntor pueden tener varios párrafos (pre-line respeta
-   los saltos de línea). Mis mensajes no son botones: no se pueden tocar */
-/* Hace falta porque display: flex (de .conversacion) ganaría al atributo
-   hidden (al ver la lista de conversaciones) */
-.charla[hidden] {
-  display: none;
-}
-
-.charla .burbuja {
-  white-space: pre-line;
-}
-
-.charla .burbuja-mia {
-  cursor: auto;
-}
-
-.charla .burbuja-mia:hover {
-  opacity: 1;
-}
-
-/* La charla se vuelve a dibujar entera al llegar algo nuevo: solo la
-   última burbuja aparece con su animación */
-.charla .burbuja:not(:last-child) {
-  animation: none;
-}
-
-/* Un fallo («Sin conexión…») con «Reintentar», debajo, a la izquierda */
-.charla-fallo {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  margin-left: 42px;
-}
-
-.charla-fallo-texto {
-  margin: 0;
-  font-size: 0.9rem;
-  font-style: italic;
-  color: var(--terracota);
-}
-
-/* El campo para escribir: crece hacia arriba con el texto (lo hace
-   script.js) y el botón se queda abajo */
-.charla-escribir {
-  align-items: flex-end;
-  margin-top: 6px;
-}
-
-.charla-escribir[hidden] {
-  display: none;
-}
-
-.charla-escribir textarea {
-  box-sizing: border-box;
-  max-height: 160px;
-  line-height: 1.35;
-  resize: none;
-}
-
-.charla-escribir .boton-principal:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* En los móviles más estrechos, el campo y «Enviar», con menos relleno: así
-   cabe «Escribe a Prometheus…» en una línea */
-@media (max-width: 370px) {
-  .charla-escribir textarea {
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-
-  .charla-escribir .boton-principal {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-}
-
-/* ---------- Las caras de la pestaña Méntor (lección 48) ---------- */
-
-/* Arriba de la pestaña: Méntor y los especialistas, en fila, cada uno con
-   su medallón y su nombre (en el móvil no caben los seis nombres: solo los
-   medallones; quién es el elegido lo dice la línea de debajo). Sin cuenta,
-   no se ve (hace falta la regla de [hidden]) */
-.charla-caras {
-  margin-bottom: 16px;
-}
-
-.charla-caras[hidden] {
-  display: none;
-}
-
-.charla-caras-fila {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-/* Cada cara: un botón con el medallón y el nombre en Cinzel. Las que no
-   están elegidas, apagadas */
-.charla-cara {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  font-family: "Cinzel", serif;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.charla-cara svg {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--oro);
-  opacity: 0.5;
-  transition:
-    opacity 0.2s,
-    box-shadow 0.2s;
-}
-
-.charla-cara:hover svg {
-  opacity: 0.8;
-}
-
-/* La elegida: entera, con un aro de terracota, y su nombre en terracota */
-.charla-cara.elegida {
-  color: var(--terracota);
-}
-
-.charla-cara.elegida svg {
-  opacity: 1;
-  box-shadow:
-    0 0 0 2px var(--marmol),
-    0 0 0 4px var(--terracota);
-}
-
-.charla-cara:focus-visible {
-  outline: 2px solid var(--terracota);
-  outline-offset: 2px;
-  border-radius: 8px;
-}
-
-/* La de un consejero que está contestando: un puntito de oliva que late,
-   arriba a la derecha de su medallón */
-.charla-cara.ocupada::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: calc(50% + 14px);
-  width: 10px;
-  height: 10px;
-  background-color: var(--oliva);
-  border: 2px solid var(--marmol);
-  border-radius: 50%;
-  animation: latir 0.8s ease-in-out infinite alternate;
-}
-
-/* En el móvil, los nombres no se ven (los lectores de pantalla sí los
-   leen); desde 600px de ancho, sí */
-@media (max-width: 599px) {
-  .charla-cara span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* Debajo de la fila: el nombre del elegido, en griego y de qué sabe */
-.charla-quien {
-  margin: 10px 0 0;
-  font-size: 0.95rem;
-  font-style: italic;
-  text-align: center;
-  color: var(--bronce);
-}
-
-/* Las fuentes de una respuesta con búsqueda (lección 49): debajo de la
-   burbuja, a la altura de su texto, en letra pequeña; cada fuente es un
-   enlace */
-.charla-fuentes {
-  align-self: flex-start;
-  max-width: 82%;
-  margin: -4px 0 0 42px;
-  font-size: 0.8rem;
-  line-height: 1.4;
-  color: var(--bronce);
-}
-
-.charla-fuentes a {
-  color: var(--bronce);
-  text-underline-offset: 2px;
-  overflow-wrap: anywhere;
-}
-
-.charla-fuentes a:hover {
-  color: var(--terracota);
-}
-
-/* ---------- Fotos y vídeos en las charlas (lección 47) ---------- */
-
-/* La cámara, a la izquierda del campo: sin fondo ni borde, del alto del
-   campo */
-.charla-adjuntar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 42px;
-  padding: 0;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.charla-adjuntar svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.charla-adjuntar:hover {
-  color: var(--terracota);
-}
-
-.charla-adjuntar:focus-visible {
-  outline: 2px solid var(--terracota);
-  outline-offset: 2px;
-}
-
-/* En los móviles más estrechos, la cámara ocupa un poco menos; en los de
-   320px (iPhone SE), aún menos, y el campo tiene menos relleno: así cabe
-   «Escribe a Prometheus…» en una línea */
-@media (max-width: 370px) {
-  .charla-adjuntar {
-    width: 30px;
-  }
-
-  .charla-escribir {
-    gap: 6px;
-  }
-}
-
-@media (max-width: 340px) {
-  .charla-adjuntar {
-    width: 26px;
-  }
-
-  .charla-escribir textarea {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-
-  /* Las letras del laboratorio son más anchas: el texto de ayuda, algo
-     más pequeño (lo que se escribe sigue a 16px, para que el iPhone no
-     haga zoom) */
-  .sala-prometheus .charla-escribir textarea::placeholder {
-    font-size: 0.85rem;
-  }
-}
-
-/* Lo elegido para el próximo mensaje, encima del campo: una fila de
-   miniaturas cuadradas, cada una con su × en la esquina. Vacía, no se ve
-   (hace falta la regla de [hidden]: display: flex le ganaría) */
-.charla-adjuntos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.charla-adjuntos[hidden] {
-  display: none;
-}
-
-.adjunto {
-  position: relative;
-  width: 64px;
-  height: 64px;
-}
-
-.adjunto .adjunto-mini {
-  width: 100%;
-  height: 100%;
-  border-radius: 8px;
-}
-
-/* Mientras se prepara: un cuadro de trazos con unos puntos que laten */
-.adjunto.preparando {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed var(--bronce);
-  border-radius: 8px;
-  box-sizing: border-box;
-}
-
-.adjunto-preparando {
-  font-size: 1.4rem;
-  color: var(--bronce);
-  animation: latir 0.8s ease-in-out infinite alternate;
-}
-
-@keyframes latir {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* La × de quitar: un círculo oscuro en la esquina de arriba */
-.adjunto-quitar {
-  position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  font-family: inherit;
-  font-size: 0.95rem;
-  line-height: 1;
-  color: var(--marmol);
-  background-color: var(--tinta);
-  border: 2px solid var(--marmol);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-/* Por qué algo no se ha podido añadir, en su propia línea */
-.charla-adjuntos-aviso {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 0.85rem;
-  font-style: italic;
-  color: var(--terracota);
-}
-
-/* Una miniatura: la foto recortada para llenar su marco. La de un vídeo
-   lleva «▶ 12 s» abajo */
-.adjunto-mini {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  background-color: var(--piedra);
-}
-
-.adjunto-mini img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.adjunto-duracion {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  padding: 1px 6px;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: #ffffff;
-  background-color: rgba(0, 0, 0, 0.55);
-  border-radius: 8px;
-}
-
-/* En mis burbujas, las miniaturas encima del texto: una sola, más grande
-   (con su forma, hasta 240px de alto); varias, en una rejilla de dos */
-.charla .burbuja-mia.con-adjuntos {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  padding: 6px;
-}
-
-.burbuja-adjuntos {
-  display: grid;
-  gap: 4px;
-}
-
-.burbuja-adjuntos .adjunto-mini {
-  border-radius: 12px;
-}
-
-.burbuja-adjuntos:not(.varias) .adjunto-mini img {
-  width: 180px;
-  max-width: 100%;
-  height: auto;
-  max-height: 240px;
-}
-
-.burbuja-adjuntos.varias {
-  grid-template-columns: repeat(2, 88px);
-}
-
-.burbuja-adjuntos.varias .adjunto-mini {
-  width: 88px;
-  height: 88px;
-  border-radius: 10px;
-}
-
-.burbuja-texto {
-  padding: 2px 8px 4px;
-}
-
-/* El vídeo del que se sacan los fotogramas: en la página, pero sin verse */
-.video-oculto {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Debajo del campo: cuántos mensajes van hoy · «Lo que ve Méntor» (si no
-   caben en una línea, el enlace baja a otra) */
-.charla-pie {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 0.8rem;
-  color: var(--bronce);
-}
-
-.charla-pie[hidden] {
-  display: none;
-}
-
-/* El punto que los separa, solo si hay cuenta de mensajes */
-.charla-uso:not(:empty)::after {
-  content: " ·";
-}
-
-.charla-ve {
-  padding: 0;
-  font-family: inherit;
-  font-size: 0.8rem;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.charla-ve:hover {
-  color: var(--terracota);
-}
-
-/* Las preguntas para empezar (en una conversación nueva): píldoras a la
-   derecha, como mis respuestas. Al tocar una, se envía */
-.charla-sugerencias {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.charla-sugerencia {
-  padding: 8px 14px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  text-align: left;
-  color: var(--terracota);
-  background-color: #fffdf8;
-  border: 1px solid var(--terracota);
-  border-radius: 18px;
-  cursor: pointer;
-}
-
-.charla-sugerencia:hover {
-  color: var(--marmol);
-  background-color: var(--terracota);
-}
-
-/* La ventana «Lo que ve…»: la explicación, la casilla y el resumen
-   (en un cuadro que se desplaza si es largo; pre-wrap respeta sus líneas) */
-.contexto-explicacion {
-  margin: 0;
-  font-size: 0.9rem;
-  font-style: italic;
-  color: var(--bronce);
-}
-
-.contexto-compartir {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-}
-
-.contexto-compartir input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--oliva);
-}
-
-.contexto-texto {
-  max-height: 45vh;
-  margin: 0;
-  padding: 10px 12px;
-  overflow-y: auto;
-  font-size: 0.85rem;
-  line-height: 1.4;
-  white-space: pre-wrap;
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-radius: 4px;
-}
-
-.form-contexto .ventana-botones {
-  justify-content: flex-end;
-}
-
-/* Sin cuenta: el aviso y «Ir a Archivo», centrados */
-.charla-sin-cuenta {
-  padding-top: 24px;
-  text-align: center;
-}
-
-.charla-sin-cuenta[hidden] {
-  display: none;
-}
-
-/* La lista de conversaciones guardadas: una tarjeta por conversación, con
-   la × de borrar a la derecha */
-.lista-charlas {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lista-charlas[hidden] {
-  display: none;
-}
-
-.charla-fila {
-  display: flex;
-  align-items: center;
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-radius: 6px;
-}
-
-/* min-width: 0 deja que el título largo se corte con «…» */
-.charla-abrir {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  text-align: left;
-  font-family: inherit;
-  color: var(--tinta);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.charla-titulo {
-  margin: 0;
-  font-size: 1rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.charla-detalle {
-  margin: 2px 0 0;
-  font-size: 0.8rem;
-  color: var(--bronce);
-}
-
-.charla-borrar {
-  padding: 6px 14px;
-  font-family: inherit;
-  font-size: 1.3rem;
-  color: var(--bronce);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-
-.charla-borrar:hover {
-  color: var(--terracota);
-}
-
-.charla-vacia {
-  text-align: center;
-  font-style: italic;
-  color: var(--bronce);
-}
-
-/* Con «reducir movimiento», las burbujas y los puntos no se mueven */
-@media (prefers-reduced-motion: reduce) {
-  .burbuja,
-  .escribiendo span,
-  .adjunto-preparando,
-  .charla-cara.ocupada::after {
-    animation: none;
-  }
-}
-
-/* ==========================================================================
-   16. MOSAICO DEL MES
+   15. MOSAICO DEL MES
    Un pergamino que ocupa la pantalla, con una tesela por día. Su color
    depende de lo cumplido. Al cambiar de mes, la hoja se enrolla y se
-   desenrolla (la animación está en script.js, bloque 16).
+   desenrolla (la animación está en script.js, bloque 11).
    ========================================================================== */
 
 /* El pergamino: color crema, manchas suaves y líneas finas con degradados.
@@ -2847,7 +1801,7 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   17. METAS · TARJETAS
+   16. METAS · TARJETAS
    Cada meta pendiente: área, título, barra de progreso, hábito y pasos.
    ========================================================================== */
 
@@ -2937,7 +1891,7 @@ button.recordatorio {
   color: var(--bronce);
 }
 
-/* Meta recién creada por Méntor: el mismo brillo dorado que los hábitos
+/* Meta recién creada: el mismo brillo dorado que los hábitos
    (la animación «brillar» está en el bloque 10) */
 .meta.recien-creada {
   animation: brillar 1.6s ease-out;
@@ -2965,7 +1919,7 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   18. METAS · LAURELES (METAS CUMPLIDAS)
+   17. METAS · LAURELES (METAS CUMPLIDAS)
    Las metas cumplidas cambian de aspecto: marco de oro, corona de laurel,
    el día de la victoria y los pasos escondidos en «Ver los pasos».
    ========================================================================== */
@@ -3035,29 +1989,27 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   19. ARCHIVO · CUENTA, RECORDATORIOS, CONSEJEROS, SALUD, PERFIL Y REVISIONES
-   La cuenta de la nube, los recordatorios, la conexión con los consejeros,
-   el sueño desde Salud (el código y los pasos del atajo), los datos del
-   perfil, el historial del peso y las revisiones semanales.
+   18. ARCHIVO · CUENTA, RECORDATORIOS, SALUD, PERFIL Y RESUMEN
+   La cuenta de la nube, los recordatorios, el sueño desde Salud (el código
+   y los pasos del atajo), los datos del perfil, el historial del peso y el
+   resumen para Claude.
    ========================================================================== */
 
 /* Cada sección, con un hueco debajo */
 .cuenta,
 .recordatorios,
-.consejeros,
 .salud,
 .perfil,
-.revisiones {
+.resumen-claude {
   margin-bottom: 32px;
 }
 
 /* Sus títulos, como el de la copia de seguridad */
 .cuenta h2,
 .recordatorios h2,
-.consejeros h2,
 .salud h2,
 .perfil h2,
-.revisiones h2 {
+.resumen-claude h2 {
   font-family: "Cinzel", serif;
   font-size: 1rem;
   letter-spacing: 0.1em;
@@ -3206,31 +2158,6 @@ button.recordatorio {
 /* Los botones pueden bajar a otra línea si no caben */
 .recordatorios .pie-botones {
   flex-wrap: wrap;
-}
-
-/* Consejeros: el texto de arriba, centrado */
-.consejeros .pie-texto {
-  margin-top: 0;
-  text-align: center;
-}
-
-/* La respuesta de Méntor a la prueba: su burbuja con su cara (bloque 15),
-   en columna para que se coloque a la izquierda. pre-line respeta los
-   saltos de línea entre párrafos */
-.consejeros-respuesta {
-  display: flex;
-  flex-direction: column;
-  margin-top: 14px;
-  /* Al bajar hasta ella, que no quede detrás de la barra de abajo */
-  scroll-margin-bottom: 90px;
-}
-
-.consejeros-respuesta[hidden] {
-  display: none;
-}
-
-.consejeros-respuesta .burbuja {
-  white-space: pre-line;
 }
 
 /* Sueño desde Salud: el texto de arriba, centrado */
@@ -3395,28 +2322,45 @@ button.recordatorio {
   font-size: 1.1rem;
 }
 
-/* Cada revisión: una caja que se abre al tocar su título */
-.revision {
-  margin-bottom: 8px;
+/* Resumen para Claude: el texto de arriba, centrado */
+.resumen-claude .pie-texto {
+  margin-top: 0;
+  text-align: center;
+}
+
+/* «Ver el resumen», plegado debajo del botón */
+.resumen-ver {
+  margin-top: 12px;
+}
+
+.resumen-ver summary {
+  font-size: 0.95rem;
+  color: var(--bronce);
+  cursor: pointer;
+}
+
+/* El resumen tal cual: letra pequeña, con sus saltos de línea (pre-wrap)
+   y, si es muy largo, con su propia barra (max-height) */
+.resumen-texto {
+  max-height: 50vh;
+  margin: 8px 0 0;
   padding: 10px 12px;
+  overflow-y: auto;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
   background-color: #fffdf8;
   border: 1px solid var(--piedra);
   border-radius: 4px;
 }
 
-.revision summary {
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.revision-linea {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
-  white-space: pre-line;
+/* Vacío (aún no se ha abierto), no ocupa sitio */
+.resumen-texto:empty {
+  display: none;
 }
 
 /* ==========================================================================
-   20. ARCHIVO · COPIA DE SEGURIDAD Y EMPEZAR DE CERO
+   19. ARCHIVO · COPIA DE SEGURIDAD Y EMPEZAR DE CERO
    ========================================================================== */
 
 /* La sección de la copia, centrada */
@@ -3485,15 +2429,14 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   21. PROMETHEUS · EL LABORATORIO
+   20. PROMETHEUS · EL LABORATORIO
    La única pestaña futurista. Al entrar en ella, script.js pone la clase
    «en-prometheus» en el body y toda la app se vuelve un laboratorio oscuro:
    el fondo, la barra de arriba, la de abajo y la pantalla, con luz de
    holograma (cian) y el fuego de Prometeo (ámbar). Al salir, todo vuelve a
    ser de mármol. Las letras son las del sistema (en el iPhone, San
    Francisco), sin descargar nada: una normal para el texto y una de ancho
-   fijo para los datos. Tiene dos vistas: los datos y la charla con
-   Prometheus (que usa las piezas de la de Méntor, oscurecidas aquí).
+   fijo para los datos.
    ========================================================================== */
 
 /* Los colores y las letras del laboratorio (solo existen con la clase
@@ -3761,7 +2704,7 @@ body.en-prometheus .navegacion-marca {
 /* ---------- Las tarjetas ---------- */
 
 /* Todas las tarjetas, una debajo de otra (en el PC, en dos columnas:
-   bloque 23) */
+   bloque 22) */
 .lab-rejilla {
   display: grid;
   gap: 14px;
@@ -4485,192 +3428,6 @@ body.en-prometheus .navegacion-marca {
   pointer-events: none;
 }
 
-/* ---------- Las dos vistas: «Datos» y «Hablar» ---------- */
-
-/* Los dos botones, juntos en una cápsula de cristal (mitad y mitad) */
-.lab-vistas {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  margin-top: 14px;
-  padding: 4px;
-  background-color: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--lab-borde);
-  border-radius: 999px;
-}
-
-/* Cada botón: letras pequeñas de ancho fijo, como los títulos. El de la
-   vista que se ve, encendido en cian */
-.lab-vista {
-  padding: 9px 12px;
-  font-family: var(--lab-datos-letra);
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--lab-texto-2);
-  background: none;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.lab-vista:hover {
-  color: var(--lab-texto);
-}
-
-.lab-vista.activa {
-  color: var(--lab-cian);
-  background-color: rgba(95, 208, 228, 0.12);
-  text-shadow: 0 0 12px rgba(95, 208, 228, 0.6);
-}
-
-.lab-vista:focus-visible {
-  outline: 2px solid var(--lab-cian);
-  outline-offset: 2px;
-}
-
-/* ---------- La charla con Prometheus ---------- */
-
-/* La charla usa las piezas de la de Méntor (bloque 15). Como en las
-   ventanas (abajo), aquí dentro se cambian los colores de Ergon por los
-   del laboratorio; luego, lo que llevaba el color escrito en su regla */
-.sala-prometheus {
-  --marmol: var(--lab-fondo);
-  --tinta: var(--lab-texto);
-  --bronce: var(--lab-texto-2);
-  --piedra: var(--lab-borde);
-  --terracota: var(--lab-datos);
-  --oro: var(--lab-fuego);
-
-  margin-top: 18px;
-}
-
-/* Las burbujas de Prometheus: cristal oscuro con borde cian y un brillo
-   suave. Son párrafos: margin-left hay que repetirlo aquí, porque
-   «.laboratorio p» (más fuerte) les quita el margen que deja sitio a su
-   cara */
-.sala-prometheus .burbuja-prometheus {
-  margin-left: 42px;
-}
-
-.burbuja-prometheus {
-  line-height: 1.45;
-  background-color: var(--lab-tarjeta);
-  border-color: var(--lab-borde);
-  box-shadow: 0 0 18px rgba(95, 208, 228, 0.06);
-}
-
-/* Su cara: la llama de Prometeo en un círculo oscuro con un aro cian,
-   abajo a la izquierda de su burbuja (como la de Méntor). fill pinta la
-   llama; --oro, su corazón, más claro */
-.prometheus-cara {
-  --oro: #f2c27a;
-  position: absolute;
-  left: -42px;
-  bottom: 0;
-  width: 34px;
-  height: 34px;
-  fill: var(--lab-fuego);
-  background-color: #0b1116;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgba(95, 208, 228, 0.45),
-    0 0 12px rgba(95, 208, 228, 0.25);
-}
-
-/* Si dice dos cosas seguidas, su cara solo sale en la última */
-.burbuja-prometheus:has(+ .burbuja-prometheus) .prometheus-cara {
-  visibility: hidden;
-}
-
-/* Mis mensajes: en el cian de los datos, con la letra oscura */
-.sala-prometheus .burbuja-mia {
-  font-weight: 500;
-}
-
-/* «Prometheus está escribiendo…»: los puntos, en cian */
-.sala-prometheus .escribiendo span {
-  background-color: var(--lab-cian);
-}
-
-/* El día de la conversación, como las etiquetas del laboratorio */
-.sala-prometheus .charla-fecha {
-  font-family: var(--lab-datos-letra);
-  font-size: 0.66rem;
-  font-variant: normal;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--lab-tenue);
-}
-
-/* Lo que falla, en el rojo suave del laboratorio */
-.sala-prometheus .charla-fallo-texto {
-  color: var(--lab-baja);
-}
-
-/* Las preguntas para empezar: píldoras de cristal cian */
-.sala-prometheus .charla-sugerencia {
-  font-size: 0.9rem;
-  color: var(--lab-cian);
-  background-color: rgba(95, 208, 228, 0.05);
-  border-color: rgba(95, 208, 228, 0.35);
-}
-
-.sala-prometheus .charla-sugerencia:hover {
-  color: var(--lab-fondo);
-  background-color: var(--lab-datos);
-}
-
-/* El campo para escribir y «Enviar» */
-.sala-prometheus .charla-escribir textarea {
-  background-color: rgba(95, 208, 228, 0.05);
-  border-color: var(--lab-borde);
-}
-
-.sala-prometheus .charla-escribir textarea:focus {
-  border-color: var(--lab-cian);
-}
-
-.sala-prometheus .boton-principal {
-  font-weight: 600;
-}
-
-/* La lista de conversaciones: tarjetas oscuras */
-.sala-prometheus .charla-fila {
-  background-color: var(--lab-tarjeta);
-  border-radius: 12px;
-}
-
-.sala-prometheus .charla-detalle {
-  margin-top: 2px;
-  font-family: var(--lab-datos-letra);
-  font-size: 0.7rem;
-}
-
-.sala-prometheus .charla-borrar:hover {
-  color: var(--lab-baja);
-}
-
-/* «+ Nueva conversación», como los títulos del laboratorio */
-.sala-prometheus .boton-nuevo {
-  font-family: var(--lab-datos-letra);
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--lab-cian);
-  border-color: rgba(95, 208, 228, 0.35);
-  border-radius: 12px;
-}
-
-.sala-prometheus .boton-nuevo:hover {
-  background-color: rgba(95, 208, 228, 0.06);
-}
-
-/* Sin cuenta: un poco de aire entre el aviso y el botón */
-.sala-prometheus .pie-texto {
-  margin-bottom: 14px;
-}
-
 /* ---------- Las ventanas, abiertas desde Prometheus ---------- */
 
 /* Las ventanas que se abren aquí (sueño, entreno, peso y los avisos)
@@ -4761,20 +3518,6 @@ body.en-prometheus .serie-numero {
   font-family: var(--lab-datos-letra);
 }
 
-/* «Lo que ve Prometheus»: el resumen, en un cuadro de cristal y con la
-   letra de ancho fijo de los datos */
-body.en-prometheus .contexto-texto {
-  font-family: var(--lab-datos-letra);
-  font-size: 0.75rem;
-  background-color: rgba(95, 208, 228, 0.04);
-}
-
-/* «Compartir mis datos con Prometheus», del tamaño del resto de la
-   ventana */
-body.en-prometheus .contexto-compartir {
-  font-size: 1rem;
-}
-
 /* Con «reducir movimiento», nada se mueve: ni el piloto, ni el brillo de
    las señales, ni las frases, ni el anillo */
 @media (prefers-reduced-motion: reduce) {
@@ -4790,12 +3533,12 @@ body.en-prometheus .contexto-compartir {
 }
 
 /* ==========================================================================
-   22. NAVEGACIÓN
-   La barra fija de abajo: Hoy · Mosaico · Méntor · Prometheus · Metas ·
-   Archivo. En el PC pasa a la izquierda (bloque 23).
+   21. NAVEGACIÓN
+   La barra fija de abajo: Hoy · Mosaico · Prometheus · Metas · Archivo.
+   En el PC pasa a la izquierda (bloque 22).
    ========================================================================== */
 
-/* Fija abajo, con seis botones. Cada columna mide lo que su palabra
+/* Fija abajo, con cinco botones. Cada columna mide lo que su palabra
    («auto») más un trozo igual del sitio que sobra: así cabe «Prometheus»,
    que es más larga. El padding de abajo deja sitio a la barra de inicio
    del iPhone (safe-area) */
@@ -4805,7 +3548,7 @@ body.en-prometheus .contexto-compartir {
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(6, auto);
+  grid-template-columns: repeat(5, auto);
   max-width: 500px;
   margin: 0 auto;
   padding-bottom: env(safe-area-inset-bottom);
@@ -4814,8 +3557,7 @@ body.en-prometheus .contexto-compartir {
   box-shadow: 0 -4px 12px rgba(43, 37, 34, 0.08);
 }
 
-/* Letras algo más pequeñas que antes (con seis botones, si no, no caben
-   en el móvil) */
+/* Letras pequeñas, para que quepan los cinco en el móvil */
 .navegacion button {
   padding: 16px 2px 14px;
   font-family: "Cinzel", serif;
@@ -4843,23 +3585,8 @@ body.en-prometheus .contexto-compartir {
   background-color: rgba(164, 69, 44, 0.06);
 }
 
-/* Mientras se habla con Méntor, la barra se esconde (script.js pone la clase
-   «conversando» en el body) */
-body.conversando .navegacion {
-  display: none;
-}
-
-/* En el móvil, mientras se escribe a Méntor o a Prometheus, la barra
-   también se esconde: con el teclado abierto, taparía el campo. :has()
-   mira si el campo de una charla tiene el foco */
-@media (max-width: 899px) {
-  body:has(.charla-escribir textarea:focus) .navegacion {
-    display: none;
-  }
-}
-
 /* ==========================================================================
-   23. ESCRITORIO (PANTALLAS ANCHAS)
+   22. ESCRITORIO (PANTALLAS ANCHAS)
    Desde 900px de ancho (el PC), la barra de navegación pasa a ser una
    columna fija a la izquierda y el contenido aprovecha el ancho. En el
    móvil no cambia nada.
@@ -4891,12 +3618,6 @@ body.conversando .navegacion {
     border-top: none;
     border-right: 1px solid var(--bronce);
     box-shadow: 4px 0 12px rgba(43, 37, 34, 0.06);
-  }
-
-  /* En el PC se ve también durante una conversación con Méntor (no hay
-     teclado del móvil que tapar) */
-  body.conversando .navegacion {
-    display: flex;
   }
 
   /* El laurel grande y «Ergon», arriba de la barra */
@@ -4982,8 +3703,7 @@ body.conversando .navegacion {
     grid-column: 1 / -1;
   }
 
-  /* Mosaico, Méntor (las dos pantallas) y Archivo: centrados y sin estirarse demasiado. El
-     pergamino ocupa el alto de la pantalla menos la barra de arriba
+  /* Mosaico y Archivo: centrados y sin estirarse demasiado. El pergamino ocupa el alto de la pantalla menos la barra de arriba
      (unos 57px), los márgenes de la página (28px + 48px) y su propio
      relleno (32px) */
   .mosaico-seccion {
@@ -4998,29 +3718,9 @@ body.conversando .navegacion {
     max-width: 560px;
   }
 
-  .conversacion {
-    max-width: 680px;
-    margin: 0 auto;
-  }
-
   [data-pantalla="archivo"] {
     max-width: 640px;
     margin: 0 auto;
-  }
-
-  [data-pantalla="charla"] {
-    max-width: 680px;
-    margin: 0 auto;
-  }
-
-  /* Prometheus: «Datos | Hablar» y la charla, sin estirarse a todo el
-     ancho (a la izquierda, como la cabecera del laboratorio) */
-  .lab-vistas {
-    max-width: 360px;
-  }
-
-  .sala-prometheus {
-    max-width: 680px;
   }
 
   /* Prometheus: las tarjetas en dos columnas. Semana a semana, el sueño y
