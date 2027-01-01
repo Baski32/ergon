@@ -842,11 +842,12 @@ function crearSelectorIconos(caja, grupo, marcado, alElegir) {
 // ==========================================================================
 // 5. HÁBITOS · LISTA DE HOY
 // Las fichas de la pantalla Hoy. La del deporte, al marcarla, pregunta si
-// apuntar el entreno. Con las flechas de encima (o tocando un día de la
-// semana) se va a uno de los 7 días anteriores para marcar lo que se olvidó
-// o corregir lo que se marcó mal. Los que están en pausa van abajo, en «En
-// pausa». Dejando el dedo sobre una ficha, se levanta y se puede mover a
-// otro sitio (al final del bloque).
+// apuntar el entreno; las de cantidad llevan su barra de progreso. Con las
+// flechas de encima (o tocando un día de la semana) se va a uno de los 7
+// días anteriores para marcar lo que se olvidó o corregir lo que se marcó
+// mal. Los que están en pausa van abajo, en «En pausa». Dejando el dedo
+// sobre una ficha, se levanta y se puede mover a otro sitio (al final del
+// bloque).
 // ==========================================================================
 
 // Id del hábito recién creado (bloque 6): su ficha brilla un momento.
@@ -954,6 +955,25 @@ function crearLapiz(habito) {
     abrirVentanaHabito(habito);
   });
   return boton;
+}
+
+// La barra de progreso de los de cantidad, abajo de la ficha: se llena
+// según lo apuntado. Con un mínimo, en oliva (entera al llegar); con un
+// máximo, en bronce, y en terracota si se pasa. Solo es un dibujo
+// (aria-hidden): el número ya sale escrito en la ficha.
+function crearProgreso(reglas, cantidad) {
+  const barra = document.createElement("div");
+  barra.classList.add("habito-progreso");
+  barra.setAttribute("aria-hidden", "true");
+  const relleno = document.createElement("span");
+  const parte = Math.min((cantidad || 0) / reglas.objetivo, 1);
+  relleno.style.width = Math.round(parte * 100) + "%";
+  if (reglas.limite === "maximo") {
+    barra.classList.add("maximo");
+    barra.classList.toggle("excedido", cantidad > reglas.objetivo);
+  }
+  barra.append(relleno);
+  return barra;
 }
 
 // «En pausa», debajo de la lista: los hábitos que el día que se ve están
@@ -1206,14 +1226,23 @@ function mostrarHabitos() {
       detalles.push(texto);
     }
 
+    // En los de cantidad: el objetivo («Objetivo: 8000 pasos») o, si ya hay
+    // un número, cuánto llevas («6240 de 8000 pasos»)
+    const cantidad = apuntado[habito.id];
     if (habito.medida === "cantidad") {
-      let texto = "Objetivo: ";
-      if (reglas.limite === "maximo") {
-        texto = "Máximo: ";
+      const maximo = reglas.limite === "maximo";
+      const objetivo = reglas.objetivo.toLocaleString("es-ES");
+      const unidad = habito.unidad ? " " + habito.unidad : "";
+      let texto = "Objetivo: " + objetivo + unidad;
+      if (cantidad !== undefined) {
+        texto = cantidad.toLocaleString("es-ES") + " de " + objetivo + unidad;
+        if (maximo) {
+          texto = texto + " como mucho";
+        }
+      } else if (maximo) {
+        texto = "Máximo: " + objetivo + unidad;
       }
-      detalles.push(
-        texto + reglas.objetivo.toLocaleString("es-ES") + " " + habito.unidad,
-      );
+      detalles.push(texto);
     }
 
     if (habito.medida === "abstencion") {
@@ -1297,7 +1326,7 @@ function mostrarHabitos() {
     // sin querer.
     if (habito.medida === "cantidad") {
       etiqueta.append(icono, nombre, racha, control);
-      item.append(etiqueta, botonEditar);
+      item.append(etiqueta, botonEditar, crearProgreso(reglas, cantidad));
     } else if (habito.medida === "abstencion") {
       etiqueta.append(icono, nombre, racha);
       item.append(etiqueta, control, botonEditar);
@@ -3353,7 +3382,9 @@ function diasDesdeLaCopia() {
 }
 
 // Pone «Última copia: hace N días» en Archivo y, en Hoy, el aviso si hace 7
-// días o más (o si nunca se ha hecho y ya hay algo que perder).
+// días o más (o si nunca se ha hecho y ya hay algo que perder). Con la
+// cuenta abierta no hay aviso: los datos ya están también en la nube (la
+// copia sigue en Archivo, por si acaso).
 function mostrarAvisoCopia() {
   const dias = diasDesdeLaCopia();
   const ultimaCopia = document.getElementById("ultima-copia");
@@ -3367,12 +3398,17 @@ function mostrarAvisoCopia() {
   } else {
     ultimaCopia.textContent = "Última copia: hace " + dias + " días.";
   }
+  if (sesion !== null) {
+    ultimaCopia.textContent =
+      ultimaCopia.textContent +
+      " Con la cuenta abierta, tus datos también están en la nube.";
+  }
 
   const aviso = document.getElementById("aviso-copia");
   const textoAviso = document.getElementById("aviso-copia-texto");
   const hayDatos = habitos.length > 0 || metas.length > 0;
 
-  aviso.hidden = !hayDatos || (dias !== null && dias < 7);
+  aviso.hidden = sesion !== null || !hayDatos || (dias !== null && dias < 7);
 
   if (dias === null) {
     textoAviso.textContent =
@@ -3604,7 +3640,8 @@ function hayNube() {
   return nube.url !== "" && nube.clave !== "";
 }
 
-// Guarda (o borra, si es null) la sesión.
+// Guarda (o borra, si es null) la sesión. Al entrar o salir cambia el
+// aviso de copia de Hoy (con la cuenta abierta no sale).
 function guardarSesion(nueva) {
   sesion = nueva;
   if (nueva) {
@@ -3612,6 +3649,7 @@ function guardarSesion(nueva) {
   } else {
     localStorage.removeItem("ergon-sesion");
   }
+  mostrarAvisoCopia();
 }
 
 // Convierte la respuesta de Supabase al entrar o renovar en nuestra sesión.

@@ -8,7 +8,7 @@
 
 ## Qué hace
 
-- **Hábitos** diarios, de días concretos (por ejemplo, L-X-V), de unas veces por semana (por ejemplo, 3 veces, con la racha en semanas) o por cantidad (por ejemplo, al menos 10.000 pasos o como mucho 300 minutos), con rachas que respetan los días de descanso y la llama de Prometeo.
+- **Hábitos** diarios, de días concretos (por ejemplo, L-X-V), de unas veces por semana (por ejemplo, 3 veces, con la racha en semanas) o por cantidad (por ejemplo, al menos 10.000 pasos o como mucho 300 minutos, con una barra de progreso que se va llenando), con rachas que respetan los días de descanso y la llama de Prometeo.
 - **Iconos clásicos** en SVG para cada hábito (corona de olivo, pergamino, ánfora, lira, búho, rama de olivo, luna, dracma, pluma y tintero, columna). Se eligen solos por el nombre del hábito y se pueden cambiar a mano.
 - **Crear hábitos y metas** con una ventana sencilla: el nombre, cómo se cumple (marcarlo, con una cantidad o templanza), cada cuánto y, en las metas, sus pasos. El icono se elige solo por el nombre.
 - **Prometheus**, el laboratorio: la única pestaña futurista (oscura, con luz de holograma y el fuego de Prometeo). Enseña las estadísticas: cómo va el día en un anillo, días perfectos y constancia de los últimos 30 días comparados con los 30 anteriores, la mejor racha viva, el peso, el sueño y los entrenos de la semana, la constancia semana a semana, la semana tipo (qué días cuestan más), la línea del peso, las horas de sueño de cada noche, los últimos entrenos, el progreso de cada ejercicio del gimnasio y cada disciplina con su racha y su récord. Cada gráfica enseña su dato al tocarla y tiene sus datos también en una tabla.
@@ -27,7 +27,7 @@
 - **Metas** divididas en pasos, con barra de progreso, vinculadas a un hábito y editables.
 - **Laureles**: las metas cumplidas reciben su corona de laurel y la fecha de la victoria.
 - **Cita del día** de filósofos clásicos (Marco Aurelio, Séneca, Epicteto, Aristóteles…), con la obra de la que procede.
-- **Copia de seguridad** para descargar y restaurar los datos, con aviso si hace una semana o más de la última.
+- **Copia de seguridad** para descargar y restaurar los datos; sin cuenta, con aviso si hace una semana o más de la última (con cuenta, los datos ya están en la nube).
 - **Empezar de cero**: borrar todos los datos (antes ofrece la copia), también de la nube y de los demás dispositivos, sin perder la cuenta ni los ajustes.
 - **Cuenta y sincronización** (opcional): al entrar con email y contraseña, los datos se guardan también en la nube y son los mismos en el móvil y en el ordenador. Sin conexión, los cambios esperan y se suben al volver.
 - **Recordatorios** en el móvil aunque la app esté cerrada: los que quieras crear, cada uno con su texto, su hora y sus días. Uno puede avisar solo si te quedan hábitos por marcar, y entonces dice cuáles.

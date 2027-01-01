@@ -507,8 +507,9 @@ button.recordatorio {
    Encima, la barra del día («‹ Hoy ›»), para corregir los 7 días anteriores.
    Una ficha por hábito. Los de casilla llevan la casilla a la izquierda; los
    de cantidad, el campo a la derecha. El icono va justo antes del nombre y
-   el lápiz de editar, al final. Dejando el dedo encima, la ficha se levanta
-   y se puede mover. Debajo, plegados, los que están «En pausa».
+   el lápiz de editar, al final; los de cantidad llevan debajo su barra de
+   progreso. Dejando el dedo encima, la ficha se levanta y se puede mover.
+   Debajo, plegados, los que están «En pausa».
    ========================================================================== */
 
 /* La barra del día, encima de la lista: «‹ Hoy ›», con las flechas a los
@@ -784,6 +785,33 @@ button.recordatorio {
   border: 1px solid var(--terracota);
   border-radius: 4px;
   cursor: pointer;
+}
+
+/* La barra de progreso de los de cantidad, abajo de la ficha y a todo su
+   ancho (flex-basis: 100%): la vía en piedra y lo hecho en oliva. En los de
+   «como mucho», en bronce, y en terracota si te pasas */
+.habito-progreso {
+  flex-basis: 100%;
+  height: 4px;
+  margin: -6px 16px 12px;
+  overflow: hidden;
+  background-color: var(--piedra);
+  border-radius: 2px;
+}
+
+.habito-progreso span {
+  display: block;
+  height: 100%;
+  background-color: var(--oliva);
+  border-radius: 2px;
+}
+
+.habito-progreso.maximo span {
+  background-color: var(--bronce);
+}
+
+.habito-progreso.excedido span {
+  background-color: var(--terracota);
 }
 
 /* Mensaje cuando aún no hay ningún hábito */
