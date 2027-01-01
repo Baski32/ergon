@@ -3867,24 +3867,12 @@ document
 //   tabla «suscripciones» de la nube.
 // - Los ajustes (cuáles y a qué hora) son un dato más, «ergon-recordatorios»,
 //   y se sincronizan: son los mismos en todos los dispositivos.
-// - Hay uno fijo, el de los hábitos sin marcar, y los míos (desde el 1 ene
-//   2027): los creo yo, con su texto, su hora y sus días («propios»).
+// - Todos los creo yo (desde el 1 ene 2027), con su texto, su hora y sus
+//   días («propios»). Uno puede avisar solo si me quedan hábitos por
+//   marcar (y decir cuáles): así es el de «Hábitos sin marcar».
 // - Cada 5 minutos, el servidor mira si toca alguno y si hace falta (p. ej.,
 //   si quedan hábitos sin marcar) y lo envía. sw.js lo enseña.
 // ==========================================================================
-
-// Los recordatorios fijos, en el orden en que se ven: su nombre en los
-// ajustes, su título, cuándo avisa y la hora de siempre. Desde el 1 ene
-// 2027 solo queda el de los hábitos sin marcar (los demás los creo yo: ver
-// «Mis recordatorios», más abajo).
-const tiposRecordatorio = [
-  {
-    tipo: "habitos",
-    nombre: "Hábitos sin marcar",
-    cuando: "Los que te queden por hoy.",
-    hora: "21:00",
-  },
-];
 
 // Los recordatorios que había antes (intención de la mañana, diario de la
 // noche y revisión del domingo). Al abrir la app, después de sincronizar,
@@ -3892,8 +3880,10 @@ const tiposRecordatorio = [
 // enviarlos.
 const recordatoriosAntiguos = ["manana", "noche", "domingo"];
 
-// Apaga los recordatorios antiguos que sigan encendidos (una sola vez: luego
-// ya están apagados).
+// Apaga los recordatorios antiguos que sigan encendidos y pasa el que era
+// fijo, el de los hábitos sin marcar, a mis recordatorios (con su hora y
+// «solo si quedan hábitos»), para poder cambiarlo o borrarlo como los
+// demás. Una sola vez: luego ya están apagados.
 function apagarRecordatoriosAntiguos() {
   let cambiado = false;
   recordatoriosAntiguos.forEach(function (tipo) {
@@ -3902,6 +3892,19 @@ function apagarRecordatoriosAntiguos() {
       cambiado = true;
     }
   });
+  const fijo = recordatorios.habitos;
+  if (fijo && fijo.activo) {
+    fijo.activo = false;
+    recordatorios.propios = recordatoriosPropios().concat({
+      id: "r" + Date.now(),
+      texto: "Hábitos sin marcar",
+      hora: fijo.hora || "21:00",
+      dias: [0, 1, 2, 3, 4, 5, 6],
+      activo: true,
+      soloSiQuedan: true,
+    });
+    cambiado = true;
+  }
   if (cambiado) {
     guardarRecordatorios();
   }
@@ -3932,15 +3935,9 @@ function zonaDeAqui() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-// Rellena lo que falte de los ajustes con lo de siempre y pone la zona
-// horaria de aquí. Se llama antes de guardarlos: el servidor solo envía
-// los recordatorios que están en los ajustes (y encendidos).
+// Pone en los ajustes la zona horaria de aquí (el servidor la necesita).
+// Se llama antes de guardarlos.
 function completarRecordatorios() {
-  tiposRecordatorio.forEach(function (tipo) {
-    if (!recordatorios[tipo.tipo]) {
-      recordatorios[tipo.tipo] = { activo: true, hora: tipo.hora };
-    }
-  });
   recordatorios.zona = zonaDeAqui();
 }
 
@@ -4133,90 +4130,11 @@ async function revisarAvisos() {
   mostrarRecordatorios();
 }
 
-// Cambia un recordatorio (cambio: { activo } o { hora }) y lo guarda.
-function cambiarRecordatorio(tipo, cambio) {
-  completarRecordatorios();
-  Object.assign(recordatorios[tipo], cambio);
-  guardarRecordatorios();
-  dibujarListaRecordatorios();
-}
-
-// Una fila de la lista: la casilla con el nombre y cuándo avisa y, a la
-// derecha, la hora. tipo: uno de tiposRecordatorio.
-function crearFilaRecordatorio(tipo) {
-  const fila = document.createElement("div");
-  fila.classList.add("recordatorio-fila");
-  fila.dataset.tipo = tipo.tipo;
-
-  const casilla = document.createElement("input");
-  casilla.type = "checkbox";
-  casilla.addEventListener("change", function () {
-    cambiarRecordatorio(tipo.tipo, { activo: casilla.checked });
-  });
-
-  const nombre = document.createElement("span");
-  nombre.classList.add("recordatorio-nombre");
-  nombre.textContent = tipo.nombre;
-  const cuando = document.createElement("span");
-  cuando.classList.add("recordatorio-cuando");
-  cuando.textContent = tipo.cuando;
-  const textos = document.createElement("span");
-  textos.append(nombre, cuando);
-
-  // La etiqueta envuelve la casilla y los textos: tocar el nombre también
-  // la marca
-  const etiqueta = document.createElement("label");
-  etiqueta.append(casilla, textos);
-
-  const hora = document.createElement("input");
-  hora.type = "time";
-  hora.setAttribute("aria-label", "Hora: " + tipo.nombre);
-  hora.addEventListener("change", function () {
-    // En el iPhone se puede borrar la hora: entonces se deja la que había
-    if (hora.value === "") {
-      hora.value = (recordatorios[tipo.tipo] || tipo).hora;
-      return;
-    }
-    cambiarRecordatorio(tipo.tipo, { hora: hora.value });
-  });
-
-  fila.append(etiqueta, hora);
-  return fila;
-}
-
-// Pone al día la fila del recordatorio fijo. Se crea la primera vez;
-// después solo se cambian sus valores (si se volviera a crear al
-// sincronizar mientras se elige una hora, el selector se cerraría).
-function dibujarListaRecordatorios() {
-  const caja = document.getElementById("lista-recordatorios");
-  if (caja.children.length === 0) {
-    tiposRecordatorio.forEach(function (tipo) {
-      caja.append(crearFilaRecordatorio(tipo));
-    });
-  }
-
-  tiposRecordatorio.forEach(function (tipo) {
-    const fila = caja.querySelector('[data-tipo="' + tipo.tipo + '"]');
-    const casilla = fila.querySelector('input[type="checkbox"]');
-    const hora = fila.querySelector('input[type="time"]');
-    // Sin ajustes todavía, los de siempre
-    const ajuste = recordatorios[tipo.tipo] || {
-      activo: true,
-      hora: tipo.hora,
-    };
-
-    casilla.checked = ajuste.activo;
-    if (document.activeElement !== hora) {
-      hora.value = ajuste.hora;
-    }
-    hora.disabled = !ajuste.activo;
-  });
-}
-
 // ---------- Mis recordatorios ----------
 // Los que creo yo, en recordatorios.propios: una lista de { id, texto,
-// hora, dias (los números de getDay(): 0 = domingo), activo }. El servidor
-// los envía los días elegidos, a su hora, sin mirar nada más.
+// hora, dias (los números de getDay(): 0 = domingo), activo, soloSiQuedan }.
+// El servidor los envía los días elegidos, a su hora; los de soloSiQuedan,
+// solo si me quedan hábitos por marcar ese día (y dicen cuáles).
 
 // Mis recordatorios (una lista vacía si aún no hay ninguno).
 function recordatoriosPropios() {
@@ -4289,6 +4207,9 @@ function crearFilaPropio(propio) {
   cuando.classList.add("recordatorio-cuando");
   cuando.textContent =
     diasEnTexto(propio.dias) + ", a las " + propio.hora + ".";
+  if (propio.soloSiQuedan) {
+    cuando.textContent += " Solo si te quedan hábitos.";
+  }
   const textos = document.createElement("span");
   textos.append(nombre, cuando);
 
@@ -4334,6 +4255,7 @@ const formRecordatorio = document.getElementById("form-recordatorio");
 const campoTextoRecordatorio = document.getElementById("recordatorio-texto");
 const campoHoraRecordatorio = document.getElementById("recordatorio-hora");
 const cajaDiasRecordatorio = document.getElementById("recordatorio-dias");
+const casillaSoloSiQuedan = document.getElementById("recordatorio-habitos");
 const errorRecordatorio = document.getElementById("recordatorio-error");
 const botonEliminarRecordatorio = document.getElementById(
   "recordatorio-eliminar",
@@ -4362,6 +4284,7 @@ function abrirVentanaRecordatorio(id) {
   cajaDiasRecordatorio.querySelectorAll("input").forEach(function (casilla) {
     casilla.checked = dias.includes(Number(casilla.value));
   });
+  casillaSoloSiQuedan.checked = Boolean(propio && propio.soloSiQuedan);
   botonEliminarRecordatorio.hidden = !propio;
   errorRecordatorio.textContent = "";
   ventanaRecordatorio.showModal();
@@ -4405,6 +4328,7 @@ formRecordatorio.addEventListener("submit", function (evento) {
     propio.texto = texto;
     propio.hora = hora;
     propio.dias = dias;
+    propio.soloSiQuedan = casillaSoloSiQuedan.checked;
   } else {
     // Uno nuevo (o uno que se estaba cambiando pero se ha borrado en otro
     // dispositivo: vuelve con su id)
@@ -4414,6 +4338,7 @@ formRecordatorio.addEventListener("submit", function (evento) {
       hora: hora,
       dias: dias,
       activo: true,
+      soloSiQuedan: casillaSoloSiQuedan.checked,
     });
   }
 
@@ -4452,7 +4377,7 @@ document
 cerrarAlTocarFuera(ventanaRecordatorio);
 
 // Dibuja la sección Recordatorios (en Archivo), solo con la cuenta abierta:
-// el fijo y los míos, la nota si aquí no se puede (iPhone sin instalar, permiso
+// mis recordatorios, la nota si aquí no se puede (iPhone sin instalar, permiso
 // bloqueado), cómo está este dispositivo y sus botones.
 function mostrarRecordatorios() {
   const seccion = document.getElementById("seccion-recordatorios");
@@ -4492,7 +4417,6 @@ function mostrarRecordatorios() {
   }
   document.getElementById("avisos-estado").textContent = estado;
 
-  dibujarListaRecordatorios();
   dibujarListaPropios();
 }
 

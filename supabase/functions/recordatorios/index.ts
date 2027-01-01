@@ -380,7 +380,10 @@ function frase(nombres) {
 //   todos sus hábitos). Hasta el 1 ene 2027 había también «manana»,
 //   «noche» y «domingo»: la app los apaga y aquí ya no se envían.
 // - Los propios (desde el 1 ene 2027): los crea el usuario en la app, con
-//   su texto, su hora y sus días, y se envían siempre que toquen.
+//   su texto, su hora y sus días, y se envían siempre que toquen. Los de
+//   «soloSiQuedan» (como el de los hábitos sin marcar, que antes era fijo),
+//   solo si le quedan hábitos por hoy, y dicen cuáles. El fijo «habitos» se
+//   sigue enviando mientras esté encendido (la app lo pasa a los propios).
 // ==========================================================================
 
 const recordatorios = {
@@ -592,11 +595,11 @@ async function recordatoriosDe(usuario, ajustes, suscripciones) {
   }
 
   // 3. Cada uno: se decide, se apunta y, si hace falta, se envía. Los datos
-  // solo se leen si hay un fijo (los propios no los necesitan)
+  // solo se leen si hacen falta (un fijo o uno de «solo si quedan hábitos»)
   let datos = null;
   if (
     tocan.some(function (uno) {
-      return uno.fijo;
+      return uno.fijo || uno.propio.soloSiQuedan;
     })
   ) {
     datos = await datosDe(usuario, ahora.dia);
@@ -609,6 +612,16 @@ async function recordatoriosDe(usuario, ajustes, suscripciones) {
       aviso = recordatorios[uno.fijo](datos, ahora, ajustes[uno.fijo]);
       if (aviso) {
         aviso.tipo = uno.fijo;
+      }
+    } else if (uno.propio.soloSiQuedan) {
+      // Solo si le quedan hábitos: con su texto de título y cuáles quedan
+      const quedan = recordatorios.habitos(datos, ahora);
+      if (quedan) {
+        aviso = {
+          tipo: "propio:" + uno.propio.id,
+          titulo: uno.propio.texto,
+          texto: quedan.texto,
+        };
       }
     } else {
       // tipo: en el móvil, uno nuevo del mismo recordatorio sustituye al de

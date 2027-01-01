@@ -2019,16 +2019,6 @@ button.recordatorio {
   flex-wrap: wrap;
 }
 
-/* «Tus recordatorios»: un título pequeño, como «Historial del peso» */
-.recordatorios-subtitulo {
-  margin: 18px 0 4px;
-  font-size: 0.85rem;
-  font-weight: normal;
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
-  color: var(--bronce);
-}
-
 /* Cuando aún no hay ninguno: una frase en cursiva */
 .recordatorios-vacio {
   margin: 4px 0 0;

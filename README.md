@@ -28,7 +28,7 @@
 - **Copia de seguridad** para descargar y restaurar los datos, con aviso si hace una semana o más de la última.
 - **Empezar de cero**: borrar todos los datos (antes ofrece la copia), también de la nube y de los demás dispositivos, sin perder la cuenta ni los ajustes.
 - **Cuenta y sincronización** (opcional): al entrar con email y contraseña, los datos se guardan también en la nube y son los mismos en el móvil y en el ordenador. Sin conexión, los cambios esperan y se suben al volver.
-- **Recordatorios** en el móvil aunque la app esté cerrada: uno fijo para los hábitos sin marcar (solo si queda alguno) y los que quieras crear, cada uno con su texto, su hora y sus días.
+- **Recordatorios** en el móvil aunque la app esté cerrada: los que quieras crear, cada uno con su texto, su hora y sus días. Uno puede avisar solo si te quedan hábitos por marcar, y entonces dice cuáles.
 - **Pestañas** con navegación inferior pensada para el móvil y barra lateral en el ordenador.
 - **Avisos propios** con el estilo de la app, en lugar de los del navegador.
 - **Instalable en el móvil** como una app (PWA) y funciona sin conexión.

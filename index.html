@@ -671,9 +671,9 @@
 
         <!-- Recordatorios: avisos en el móvil aunque Ergon esté cerrada. Los
              envía el servidor, así que solo se ven con la cuenta abierta.
-             Arriba, el de los hábitos sin marcar; debajo, los míos, que creo
-             yo (texto, hora y días). Las filas y los mensajes los pone
-             script.js, bloque 18 -->
+             Todos los creo yo (texto, hora y días; el de los hábitos sin
+             marcar, con «solo si me quedan hábitos»). Las filas y los
+             mensajes los pone script.js, bloque 18 -->
         <section id="seccion-recordatorios" class="recordatorios" hidden>
           <h2>Recordatorios</h2>
           <p class="pie-texto">
@@ -681,12 +681,10 @@
             recordatorios son los mismos en todos tus dispositivos; los avisos
             llegan a los que actives.
           </p>
-          <div id="lista-recordatorios" class="recordatorios-lista"></div>
-          <h3 class="recordatorios-subtitulo">Tus recordatorios</h3>
           <div id="lista-propios" class="recordatorios-lista"></div>
           <p id="propios-vacio" class="recordatorios-vacio">
-            Aún no tienes ninguno. Crea los que quieras: escribir en el diario,
-            estirar, llamar a alguien…
+            Aún no tienes ninguno. Crea los que quieras: los hábitos sin marcar,
+            escribir en el diario, estirar…
           </p>
           <button
             id="boton-nuevo-recordatorio"
@@ -1014,6 +1012,12 @@
           <label><input type="checkbox" value="6" />S</label>
           <label><input type="checkbox" value="0" />D</label>
         </fieldset>
+        <!-- Solo si me quedan hábitos por marcar ese día (y el aviso dice
+             cuáles) -->
+        <label class="habito-comodin">
+          <input type="checkbox" id="recordatorio-habitos" />
+          Solo si me quedan hábitos por marcar (y me dice cuáles)
+        </label>
         <p id="recordatorio-error" class="ventana-error"></p>
         <div class="ventana-botones">
           <button

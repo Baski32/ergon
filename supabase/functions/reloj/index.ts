@@ -264,6 +264,30 @@ function numero(valor) {
   return Math.round(valor);
 }
 
+// Un dato con las claves de sus objetos ordenadas (para compararlo).
+function ordenado(valor) {
+  if (Array.isArray(valor)) {
+    return valor.map(ordenado);
+  }
+  if (valor && typeof valor === "object") {
+    const limpio = {};
+    Object.keys(valor)
+      .sort()
+      .forEach(function (clave) {
+        limpio[clave] = ordenado(valor[clave]);
+      });
+    return limpio;
+  }
+  return valor;
+}
+
+// ¿Dicen lo mismo dos datos? La base de datos (jsonb) devuelve las claves
+// de un objeto en su propio orden, así que se comparan ordenadas: si no,
+// cada vuelta volvería a escribir lo mismo.
+function igual(a, b) {
+  return JSON.stringify(ordenado(a)) === JSON.stringify(ordenado(b));
+}
+
 // Un objeto sin lo que está a null (para guardar solo lo que hay).
 function sinVacios(objeto) {
   const limpio = {};
@@ -482,7 +506,7 @@ async function traer(fila, dias) {
     if (antes && antes.calidad) {
       noche.calidad = antes.calidad;
     }
-    if (JSON.stringify(antes) !== JSON.stringify(noche)) {
+    if (!igual(antes, noche)) {
       guardar(clave, noche);
       resumen.noches++;
     }
@@ -531,7 +555,7 @@ async function traer(fila, dias) {
       if (!entreno) {
         return;
       }
-      if (JSON.stringify(entreno.reloj) !== JSON.stringify(estadisticas)) {
+      if (!igual(entreno.reloj, estadisticas)) {
         guardar(clave, Object.assign({}, entreno, { reloj: estadisticas }));
       }
       return;
