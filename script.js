@@ -1363,8 +1363,9 @@ document
 
 // ---------- Ordenar arrastrando ----------
 // Como las apps del iPhone: se deja el dedo (o el ratón) quieto sobre una
-// ficha un momento, la ficha se levanta y se lleva arrastrándola; las demás
-// se apartan y tiemblan un poco. Al soltarla se guarda el nuevo orden, que
+// ficha un momento, la ficha se levanta y se lleva arrastrándola, solo
+// arriba y abajo y sin salirse de la franja de los hábitos; las demás se
+// apartan y tiemblan un poco. Al soltarla se guarda el nuevo orden, que
 // es el de la lista «habitos»: vale para toda la app y se sube a la nube.
 // Las fichas de descanso (van al final) y las que están en pausa no se
 // mueven.
@@ -1460,9 +1461,34 @@ function deslizar(otra, cambiar) {
   otra.style.transform = "";
 }
 
+// La franja de los hábitos que se pueden mover: desde la parte de arriba
+// de la primera ficha hasta la de abajo de la última (con offsetTop, sin
+// contar el translateY de ninguna).
+function franjaDeFichas() {
+  const fichas = fichasMovibles();
+  const ultima = fichas[fichas.length - 1];
+  return {
+    arriba: fichas[0].offsetTop,
+    abajo: ultima.offsetTop + ultima.offsetHeight,
+  };
+}
+
+// Dónde está la franja en la pantalla. Las fichas y la lista miden su
+// offsetTop desde el mismo sitio (la lista no tiene «position»), así que
+// basta con sumarle a la parte de arriba de la lista la diferencia.
+function franjaEnPantalla() {
+  const franja = franjaDeFichas();
+  const origen =
+    listaHabitos.getBoundingClientRect().top - listaHabitos.offsetTop;
+  return { arriba: origen + franja.arriba, abajo: origen + franja.abajo };
+}
+
 // Lleva la ficha al dedo y, si su centro pasa el de la de al lado, las
 // cambia de sitio. offsetTop es dónde está cada ficha en la lista sin
-// contar su translateY.
+// contar su translateY. La ficha sigue al dedo, pero sin salirse de la
+// franja de los hábitos: si el dedo se va más arriba de la primera o más
+// abajo de la última, la ficha se queda en el borde (y pasa a ser la
+// primera o la última).
 function moverFicha() {
   const ficha = arrastre.ficha;
   const dedo = arrastre.ahoraY + window.scrollY;
@@ -1498,22 +1524,33 @@ function moverFicha() {
     }
   }
 
-  ficha.style.transform = "translateY(" + (arriba - ficha.offsetTop) + "px)";
+  // Donde se ve: dentro de la franja
+  const franja = franjaDeFichas();
+  const maximo = franja.abajo - ficha.offsetHeight;
+  const seVe = Math.min(Math.max(arriba, franja.arriba), maximo);
+  ficha.style.transform = "translateY(" + (seVe - ficha.offsetTop) + "px)";
 }
 
-// Con la ficha cerca del borde de arriba o de abajo de la pantalla, la
-// página se desplaza sola (más deprisa cuanto más cerca). Se repite en cada
-// fotograma (requestAnimationFrame) mientras la ficha siga levantada.
+// Con el dedo cerca del borde de arriba o de abajo de la pantalla, la
+// página se desplaza sola (más deprisa cuanto más cerca), pero solo
+// mientras queden hábitos escondidos por ese lado: en cuanto se ve el
+// principio (o el final) de la franja, para. Se repite en cada fotograma
+// (requestAnimationFrame) mientras la ficha siga levantada.
 function desplazarSola() {
   if (!arrastre || !arrastre.levantada) {
     return;
   }
   const borde = 90;
   const abajo = window.innerHeight - borde;
+  const franja = franjaEnPantalla();
   let paso = 0;
-  if (arrastre.movida && arrastre.ahoraY < borde) {
+  if (arrastre.movida && arrastre.ahoraY < borde && franja.arriba < borde) {
     paso = -Math.ceil((borde - arrastre.ahoraY) / 6);
-  } else if (arrastre.movida && arrastre.ahoraY > abajo) {
+  } else if (
+    arrastre.movida &&
+    arrastre.ahoraY > abajo &&
+    franja.abajo > abajo
+  ) {
     paso = Math.ceil((arrastre.ahoraY - abajo) / 6);
   }
   if (paso !== 0) {
