@@ -618,7 +618,7 @@
 
       <!-- ============================================================
            PANTALLA ARCHIVO
-           Cuenta, recordatorios, sueño desde Salud, perfil, resumen para
+           Cuenta, recordatorios, reloj, perfil, resumen para
            Claude, copia de seguridad y empezar de cero.
            ============================================================ -->
       <div class="pantalla" data-pantalla="archivo" hidden>
@@ -710,121 +710,48 @@
           </div>
         </section>
 
-        <!-- Sueño desde Salud: el código para el atajo del iPhone y los pasos
-             para crear el atajo (solo con la cuenta abierta). Lo rellena
-             script.js, bloque 24 -->
-        <section id="seccion-salud" class="salud" hidden>
-          <h2>Sueño desde Salud</h2>
+        <!-- Reloj: el sueño, los pasos y los entrenos del Suunto, a través de
+             Intervals.icu (solo con la cuenta abierta). Cómo está y sus
+             botones los pone script.js, bloque 24 -->
+        <section id="seccion-reloj" class="reloj" hidden>
+          <h2>Reloj</h2>
           <p class="pie-texto">
-            Un atajo del iPhone lleva a Ergon el sueño que guarda la app Salud:
-            el rato en cama que apunta el iPhone o lo que mide un reloj. Lo
-            verás por la mañana en Hoy y en Prometheus.
+            Ergon trae de tu reloj, a través de Intervals.icu, cuánto duermes,
+            tus pasos y tus entrenos, cada dos horas. Lo que cambies o borres a
+            mano manda.
           </p>
-          <p id="salud-estado" class="cuenta-estado"></p>
-
-          <!-- El código recién creado: solo se ve ahora -->
-          <div id="salud-codigo-caja" class="salud-codigo-caja" hidden>
-            <p class="salud-codigo-nota">
-              Tu código (cópialo en el atajo: no se vuelve a enseñar):
-            </p>
-            <div class="salud-copiable">
-              <code id="salud-codigo"></code>
-              <button
-                type="button"
-                class="salud-copiar"
-                data-copiar="salud-codigo"
-              >
-                Copiar
-              </button>
-            </div>
-          </div>
-
+          <p id="reloj-estado" class="cuenta-estado" aria-live="polite"></p>
           <div class="pie-botones">
-            <button id="boton-codigo-salud" type="button">
-              Crear mi código
+            <button id="boton-unir-reloj" type="button">Unir el reloj</button>
+            <button id="boton-traer-reloj" type="button" hidden>
+              Traer ahora
             </button>
           </div>
-
-          <details class="salud-pasos">
-            <summary>Cómo crear el atajo</summary>
+          <details class="reloj-pasos">
+            <summary>Cómo unirlo</summary>
             <ol>
+              <li>Crea una cuenta gratis en <strong>intervals.icu</strong>.</li>
               <li>
-                En Salud, activa el <strong>horario de sueño</strong> (Sueño →
-                Horario): así el iPhone apunta el rato en cama.
+                En <strong>Settings</strong>, en el recuadro de
+                <strong>Suunto</strong>, pulsa «Connect» (directamente: lo que
+                llega desde Strava no se puede leer) y activa los datos de
+                bienestar: sueño, pulso en reposo, VFC y pasos.
               </li>
               <li>
-                Abre la app <strong>Atajos</strong>, crea uno nuevo (+) y
-                llámalo exactamente <strong>Ergon Salud</strong>.
+                Al final de Settings, en <strong>Developer Settings</strong>,
+                crea tu <strong>API key</strong>.
               </li>
               <li>
-                Añade <strong>Buscar muestras de salud</strong>: el tipo,
-                <strong>Análisis del sueño</strong>; un filtro,
-                <strong>Fecha de inicio · está en los últimos · 2 días</strong>;
-                y ordénalas por <strong>Fecha de inicio</strong>.
+                En Supabase (Edge Functions → Secrets), guárdala como
+                <strong>INTERVALS_API_KEY</strong>. No la pegues en ningún otro
+                sitio.
               </li>
-              <li>
-                Añade <strong>Repetir con cada</strong> (con esas muestras).
-                Dentro, una acción <strong>Texto</strong> con tres variables del
-                <strong>Elemento repetido</strong>, separadas por una barra:
-                <code>Fecha de inicio|Fecha de finalización|Valor</code>. En las
-                dos fechas, toca la variable y elige el formato
-                <strong>ISO 8601</strong> (con la hora).
-              </li>
-              <li>
-                Todavía dentro, debajo del texto:
-                <strong>Añadir a variable</strong>, con el nombre
-                <strong>Noches</strong>.
-              </li>
-              <li>
-                Después de «Repetir»: <strong>Combinar texto</strong>,
-                <strong>Noches</strong> con <strong>Nueva línea</strong>.
-              </li>
-              <li>
-                Añade <strong>Obtener contenido de la URL</strong> con esta
-                dirección:
-                <span class="salud-copiable">
-                  <code id="salud-url"></code>
-                  <button
-                    type="button"
-                    class="salud-copiar"
-                    data-copiar="salud-url"
-                  >
-                    Copiar
-                  </button>
-                </span>
-                Despliega sus opciones. Método: <strong>POST</strong>.
-                Encabezados: <strong>apikey</strong> con esta clave (no es
-                secreta)
-                <span class="salud-copiable">
-                  <code id="salud-clave"></code>
-                  <button
-                    type="button"
-                    class="salud-copiar"
-                    data-copiar="salud-clave"
-                  >
-                    Copiar
-                  </button>
-                </span>
-                y <strong>x-codigo-salud</strong> con tu código. Cuerpo de la
-                solicitud: <strong>JSON</strong>, con dos campos de texto:
-                <strong>accion</strong> = <code>sueno</code> y
-                <strong>muestras</strong> = el texto combinado.
-              </li>
-              <li>
-                Por último, <strong>Mostrar notificación</strong> con el
-                <strong>Contenido de la URL</strong>: te dirá qué noche ha
-                llegado.
-              </li>
-              <li>
-                Pruébalo (▶). La primera vez, Atajos pide permiso para leer
-                Salud: dale a «Permitir».
-              </li>
+              <li>Vuelve aquí y pulsa «Unir el reloj».</li>
             </ol>
-            <p class="salud-nota">
-              Los nombres pueden cambiar un poco según la versión de iOS. Para
-              que vaya solo, en Atajos → Automatización, puedes lanzarlo al
-              apagar la alarma; pero con el iPhone bloqueado Salud no deja leer,
-              y entonces hay que lanzarlo a mano desde Atajos.
+            <p class="reloj-nota">
+              Intervals.icu recoge los datos de Suunto unas tres veces al día:
+              si algo no ha llegado aún, prueba más tarde. Del sueño llega
+              cuánto dormiste, no a qué hora te acostaste.
             </p>
           </details>
         </section>
@@ -1179,11 +1106,14 @@
          VENTANA DEL ENTRENO
          Día, tipo, minutos, intensidad, los ejercicios (solo en los de
          gimnasio: los dibuja script.js, bloque 23), el hábito que marca y
-         una nota. Sirve para apuntarlo, cambiarlo o borrarlo.
+         una nota. Sirve para apuntarlo, cambiarlo o borrarlo. En los que
+         llegan del reloj, arriba, lo que midió.
          ============================================================ -->
     <dialog id="ventana-entreno" class="ventana">
       <form id="form-entreno" class="form-habito form-entreno" novalidate>
         <h2 id="entreno-titulo" tabindex="-1" autofocus>Entreno nuevo</h2>
+        <!-- Lo que midió el reloj (solo en los que llegan de él) -->
+        <p id="entreno-reloj" class="entreno-reloj" hidden></p>
         <div class="entreno-fila">
           <label>
             <span class="etiqueta-campo">Día</span>

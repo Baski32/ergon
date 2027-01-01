@@ -12,8 +12,8 @@
 - **Iconos clásicos** en SVG para cada hábito (corona de olivo, pergamino, ánfora, lira, búho, rama de olivo, luna, dracma, pluma y tintero, columna). Se eligen solos por el nombre del hábito y se pueden cambiar a mano.
 - **Crear hábitos y metas** con una ventana sencilla: el nombre, cómo se cumple (marcarlo, con una cantidad o templanza), cada cuánto y, en las metas, sus pasos. El icono se elige solo por el nombre.
 - **Prometheus**, el laboratorio: la única pestaña futurista (oscura, con luz de holograma y el fuego de Prometeo). Enseña las estadísticas: cómo va el día en un anillo, días perfectos y constancia de los últimos 30 días comparados con los 30 anteriores, la mejor racha viva, el peso, el sueño y los entrenos de la semana, la constancia semana a semana, la semana tipo (qué días cuestan más), la línea del peso, las horas de sueño de cada noche, los últimos entrenos, el progreso de cada ejercicio del gimnasio y cada disciplina con su racha y su récord. Cada gráfica enseña su dato al tocarla y tiene sus datos también en una tabla.
-- **Sueño**: llega solo, sin apuntarlo a mano, desde la app **Salud** del iPhone con un atajo (el rato en cama que apunta el iPhone o lo dormido de verdad que mide un reloj). Sale por la mañana en Hoy y en Prometheus, con las horas calculadas aunque pase la medianoche, y una noche mal medida se puede borrar.
-- **Entrenos**: día, tipo (gimnasio, correr, caminar…), minutos, intensidad del 1 al 10 y una nota. En los de gimnasio, cada ejercicio con sus series (repeticiones × kilos), con sugerencias de los ejercicios ya usados y «Copiar el último entreno». Pueden marcar a la vez el hábito del deporte, y al marcar ese hábito en Hoy, Ergon pregunta si apuntar el entreno.
+- **Reloj** (un Suunto, a través de **Intervals.icu**): cada dos horas llegan solos el sueño (lo dormido de verdad, la puntuación, el pulso y la VFC), los pasos (rellenan el hábito de pasos) y los entrenos con sus estadísticas (distancia, desnivel, pulso, calorías); los de gimnasio marcan el hábito del gimnasio. Lo que se cambia o se borra a mano manda, y una noche mal medida se puede borrar. También hay «Traer ahora».
+- **Entrenos**: llegan del reloj o se apuntan a mano: día, tipo (gimnasio, correr, caminar…), minutos, intensidad del 1 al 10 y una nota. En los de gimnasio, cada ejercicio con sus series (repeticiones × kilos), con sugerencias de los ejercicios ya usados y «Copiar el último entreno» (el reloj no guarda las series: al marcar el hábito del gimnasio, Ergon ofrece añadirlas al entreno del reloj).
 - **Resumen para Claude**: en Archivo, un botón copia mis datos en texto (hábitos con sus cifras, metas, peso, sueño, entrenos y progreso en el gimnasio) para pegarlos en un chat con Claude y pedirle consejo. Se puede ver antes de copiarlo.
 - **Perfil** opcional (nombre, edad, altura y peso con su historial).
 - **Corregir los 7 días anteriores**: con las flechas de encima de la lista (o tocando un día de la semana) se marca lo que se olvidó o se corrige lo que se marcó mal, y la racha, la semana y el mosaico se recalculan.
@@ -41,7 +41,7 @@ Sin cuenta, los datos se guardan solo en el navegador de cada dispositivo. Con c
 - `localStorage` para guardar los datos.
 - [Supabase](https://supabase.com) para la cuenta y la nube, con `fetch` y sin librerías: base de datos Postgres con seguridad por filas (RLS).
 - Recordatorios con Web Push (claves VAPID): una *Edge Function* de Supabase en Deno decide y envía los avisos, y `pg_cron` la llama cada 5 minutos. El SQL y la función están en la carpeta `supabase/`.
-- El sueño de la app Salud llega con un atajo de la app Atajos del iPhone (Ergon, como web, no puede leer Salud): lo recibe otra *Edge Function*, `salud`, con un código propio del que solo se guarda la huella (SHA-256), y lo guarda en la tabla de los datos como cualquier otro cambio.
+- Los datos del reloj llegan de la API de [Intervals.icu](https://intervals.icu) (que los recoge de Suunto) a través de otra *Edge Function*, `reloj`, que `pg_cron` llama cada dos horas: la clave de la API se guarda como secreto en el servidor, nunca en la app, y lo traído se guarda en la tabla de los datos como cualquier otro cambio.
 - Dibujos en SVG (laurel, llama, iconos) y animaciones con CSS.
 - Gráficas hechas a mano, sin librerías: columnas y barras con HTML y CSS, y la línea del peso con un SVG que se estira (`preserveAspectRatio="none"` y `vector-effect: non-scaling-stroke`).
 - Ventanas con el elemento `<dialog>` y avisos con promesas (`async` / `await`).
@@ -81,7 +81,7 @@ Sin cuenta, los datos se guardan solo en el navegador de cada dispositivo. Con c
 - [x] Simplificar: fuera los consejeros de IA, la intención, el diario y la revisión (ahora los escribo en papel); resumen para Claude
 - [x] Recordatorios personalizables
 - [x] El sueño ya no se apunta a mano
-- [ ] El sueño y los entrenos desde el reloj
+- [x] El sueño, los pasos y los entrenos desde el reloj (Intervals.icu)
 
 ## Sobre el proyecto
 

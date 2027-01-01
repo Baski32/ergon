@@ -23,7 +23,7 @@
    15. Mosaico del mes
    16. Metas · Tarjetas
    17. Metas · Laureles (metas cumplidas)
-   18. Archivo · Cuenta, recordatorios, Salud, perfil y resumen
+   18. Archivo · Cuenta, recordatorios, reloj, perfil y resumen
    19. Archivo · Copia de seguridad y empezar de cero
    20. Prometheus · El laboratorio
    21. Navegación
@@ -1050,6 +1050,21 @@ button.recordatorio {
   color: var(--bronce);
 }
 
+/* En la ventana del entreno, lo que midió el reloj: una caja con una raya
+   oliva a la izquierda */
+.entreno-reloj {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  background-color: #fffdf8;
+  border-left: 3px solid var(--oliva);
+  border-radius: 4px;
+}
+
+.entreno-reloj[hidden] {
+  display: none;
+}
+
 /* Lo que falta («Elige al menos un día.»), en terracota. Vacío, no se ve */
 .ventana-error {
   margin: 0;
@@ -1833,16 +1848,16 @@ button.recordatorio {
 }
 
 /* ==========================================================================
-   18. ARCHIVO · CUENTA, RECORDATORIOS, SALUD, PERFIL Y RESUMEN
-   La cuenta de la nube, los recordatorios, el sueño desde Salud (el código
-   y los pasos del atajo), los datos del perfil, el historial del peso y el
-   resumen para Claude.
+   18. ARCHIVO · CUENTA, RECORDATORIOS, RELOJ, PERFIL Y RESUMEN
+   La cuenta de la nube, los recordatorios, el reloj (cómo está y cómo
+   unirlo), los datos del perfil, el historial del peso y el resumen para
+   Claude.
    ========================================================================== */
 
 /* Cada sección, con un hueco debajo */
 .cuenta,
 .recordatorios,
-.salud,
+.reloj,
 .perfil,
 .resumen-claude {
   margin-bottom: 32px;
@@ -1851,7 +1866,7 @@ button.recordatorio {
 /* Sus títulos, como el de la copia de seguridad */
 .cuenta h2,
 .recordatorios h2,
-.salud h2,
+.reloj h2,
 .perfil h2,
 .resumen-claude h2 {
   font-family: "Cinzel", serif;
@@ -2036,99 +2051,43 @@ button.recordatorio {
   margin-top: 12px;
 }
 
-/* Sueño desde Salud: el texto de arriba, centrado */
-.salud .pie-texto {
+/* Reloj: el texto de arriba, centrado */
+.reloj .pie-texto {
   margin-top: 0;
   text-align: center;
 }
 
-/* El código recién creado, en una caja con una raya dorada (solo se ve
-   esta vez) */
-.salud-codigo-caja {
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  background-color: #fffdf8;
-  border-left: 3px solid var(--oro);
-  border-radius: 4px;
-}
-
-.salud-codigo-caja[hidden] {
-  display: none;
-}
-
-.salud-codigo-nota {
-  margin: 0 0 6px;
-  font-size: 0.85rem;
-  color: var(--bronce);
-}
-
-/* Un texto para copiar (el código, la dirección, la clave) y su botón,
-   juntos. El texto, de ancho fijo; si es largo, se parte por donde haga
-   falta (break-all) para no salirse de la pantalla */
-.salud-copiable {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 6px 0;
-}
-
-.salud-copiable code,
-.salud-pasos code {
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  word-break: break-all;
-}
-
-.salud-copiable code {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 8px;
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-radius: 4px;
-}
-
-.salud-copiar {
-  flex: none;
-  padding: 6px 10px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  color: var(--bronce);
-  background: none;
-  border: 1px solid var(--bronce);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.salud-copiar:hover {
-  background-color: var(--piedra);
-}
-
-/* Los pasos del atajo, plegados */
-.salud-pasos {
+/* Cómo unirlo, plegado */
+.reloj-pasos {
   margin-top: 14px;
 }
 
-.salud-pasos summary {
+.reloj-pasos summary {
   font-size: 0.95rem;
   color: var(--terracota);
   cursor: pointer;
 }
 
-.salud-pasos ol {
+.reloj-pasos ol {
   margin: 10px 0 0;
   padding-left: 22px;
   line-height: 1.45;
 }
 
-.salud-pasos li {
+.reloj-pasos li {
   margin-bottom: 8px;
 }
 
-.salud-nota {
+.reloj-nota {
   font-size: 0.85rem;
   font-style: italic;
   color: var(--bronce);
+}
+
+/* Mientras trae los datos, los botones se apagan */
+.reloj .pie-botones button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Cada dato: el nombre a la izquierda y el valor a la derecha */
@@ -3376,6 +3335,12 @@ body.en-prometheus .ventana .boton-eliminar {
 }
 
 /* Cada ejercicio, en una caja algo más clara que la ventana */
+/* Lo que midió el reloj, en el cristal del laboratorio con una raya cian */
+body.en-prometheus .entreno-reloj {
+  background-color: rgba(95, 208, 228, 0.05);
+  border-left-color: var(--lab-cian);
+}
+
 body.en-prometheus .ejercicio {
   background-color: rgba(95, 208, 228, 0.03);
 }

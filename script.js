@@ -27,7 +27,7 @@
 // 21. Prometheus · El laboratorio
 // 22. Prometheus · Apuntar el sueño
 // 23. Prometheus · Apuntar los entrenos
-// 24. Sueño · Desde Salud del iPhone
+// 24. Reloj · Suunto a través de Intervals.icu
 // 25. Barra superior y navegación
 // 26. App instalable (service worker)
 // 27. Inicio
@@ -90,18 +90,24 @@ const conversaciones =
 const ajustesConsejeros =
   JSON.parse(localStorage.getItem("ergon-consejeros")) || {};
 
-// El sueño de cada noche, por el día en que me levanté (bloque 22):
-// { "2026-10-16": { acostarse: "23:40", levantarse: "07:30" } }. Llega
-// solo, de la app Salud (bloque 24), con fuente: "salud" y dormido (los
-// minutos dormidos de verdad, si los midió un reloj, o null). Las que
-// apunté a mano hasta el 1 ene 2027 llevan también calidad: "bien",
-// "regular" o "mal".
+// El sueño de cada noche, por el día en que me levanté (bloque 22). Llega
+// solo, del reloj (bloque 24): { "2027-01-10": { fuente: "reloj", dormido
+// (minutos), puntuacion (0 a 100), pulso (medio, durmiendo), pulsoReposo,
+// vfc (ms) } }, sin la hora de acostarse ni la de levantarse. Las de antes
+// llevan acostarse y levantarse ("23:40", "07:30"): las que llegaron de la
+// app Salud, con fuente: "salud" y dormido (o null); las que apunté a mano
+// hasta el 1 ene 2027, con calidad: "bien", "regular" o "mal".
 const sueno = JSON.parse(localStorage.getItem("ergon-sueno")) || {};
 
 // Los entrenos, por su id (bloque 23):
 // { "e1760700000000": { id, fecha, tipo, minutos, intensidad (1 a 10),
 //   ejercicios: [{ nombre, series: [{ repeticiones, kilos }] }], nota,
-//   habito (el id del hábito que marcó, o "") } }
+//   habito (el id del hábito que marcó, o "") } }. Los que llegan del
+//   reloj (bloque 24; su id empieza por «r») llevan además fuente:
+//   "reloj", relojId y reloj: { nombre, duracion (segundos), distancia y
+//   desnivel (metros), pulsoMedio, pulsoMax, calorias, carga }, e
+//   intensidad null hasta que la pongo yo. Uno apuntado a mano que luego
+//   llega del reloj guarda también relojId y reloj.
 const entrenos = JSON.parse(localStorage.getItem("ergon-entrenos")) || {};
 
 // Guarda la lista de hábitos.
@@ -895,17 +901,48 @@ function pideEntreno(habito) {
   });
 }
 
+// El entreno de gimnasio de hoy que ha llegado del reloj (bloque 24) sin
+// ejercicios, si el hábito del deporte está marcado y no se ha dicho «Hoy
+// no» (o undefined). El reloj no guarda las series: así se pueden añadir.
+function entrenoSinEjercicios(habito) {
+  if (iconoDe(habito) !== "corona" || habitosHoy[habito.id] !== true) {
+    return undefined;
+  }
+  if (localStorage.getItem("ergon-entreno-no") === hoy) {
+    return undefined;
+  }
+  return Object.values(entrenos).find(function (entreno) {
+    return (
+      entreno.fecha === hoy &&
+      entreno.tipo === "gimnasio" &&
+      entreno.relojId &&
+      entreno.ejercicios.length === 0 &&
+      (entreno.habito === habito.id || entreno.habito === "")
+    );
+  });
+}
+
 // La pregunta, abajo de la ficha: «¿Apuntas el entreno de hoy?», con
 // «Apuntar» (abre la ventana del entreno, bloque 23, con este hábito) y
-// «Hoy no».
-function avisoEntreno(habito) {
+// «Hoy no». Si el entreno ya ha llegado del reloj (delReloj), en su lugar:
+// «¿Añades los ejercicios al entreno del reloj?», con «Añadir» (abre ese
+// entreno).
+function avisoEntreno(habito, delReloj) {
   const aviso = document.createElement("div");
   aviso.classList.add("habito-aviso-entreno");
+  let pregunta = "¿Apuntas el entreno de hoy?";
+  let boton = crearBoton("Apuntar", "habito-aviso-si", function () {
+    abrirVentanaEntreno(null, habito.id);
+  });
+  if (delReloj) {
+    pregunta = "¿Añades los ejercicios al entreno del reloj?";
+    boton = crearBoton("Añadir", "habito-aviso-si", function () {
+      abrirVentanaEntreno(delReloj.id);
+    });
+  }
   aviso.append(
-    crearParrafo("¿Apuntas el entreno de hoy?", "habito-aviso-texto"),
-    crearBoton("Apuntar", "habito-aviso-si", function () {
-      abrirVentanaEntreno(null, habito.id);
-    }),
+    crearParrafo(pregunta, "habito-aviso-texto"),
+    boton,
     crearBoton("Hoy no", "ritual-hoy-no", function () {
       localStorage.setItem("ergon-entreno-no", hoy);
       mostrarHabitos();
@@ -1143,8 +1180,12 @@ function mostrarHabitos() {
       item.append(etiqueta, botonEditar);
     }
 
-    // Recién marcado hoy el hábito del deporte: ¿apuntar el entreno?
-    if (esHoy && pideEntreno(habito)) {
+    // Recién marcado hoy el hábito del deporte: ¿apuntar el entreno? (o,
+    // si ya ha llegado del reloj, ¿añadir los ejercicios?)
+    const delReloj = esHoy ? entrenoSinEjercicios(habito) : undefined;
+    if (delReloj) {
+      item.append(avisoEntreno(habito, delReloj));
+    } else if (esHoy && pideEntreno(habito)) {
       item.append(avisoEntreno(habito));
     }
     lista.append(item);
@@ -1596,9 +1637,8 @@ function crearBoton(texto, clase, alPulsar) {
 // ==========================================================================
 // 8. HOY · SUEÑO DE ANOCHE
 // Por la mañana, en Hoy, una línea con el sueño de anoche, si ya ha llegado
-// solo (de Salud, bloque 24; más adelante, del reloj). Desde el 1 ene 2027
-// ya no se apunta a mano, y la intención del día y el diario de la noche
-// van en el diario de papel.
+// solo del reloj (bloque 24). Desde el 1 ene 2027 ya no se apunta a mano,
+// y la intención del día y el diario de la noche van en el diario de papel.
 // ==========================================================================
 
 // La mañana empieza a las 4 y la noche, a las 20. De madrugada (antes de las
@@ -2813,9 +2853,8 @@ document
 
 // Lo que se queda al empezar de cero: la cuenta, los ajustes (los
 // recordatorios, iguales en todos los dispositivos, y los de los consejeros
-// de antes) y lo que es de este dispositivo (los avisos, la casilla del
-// atajo de Salud, el día de la última copia…). Estos son los ajustes que
-// también están en la nube.
+// de antes) y lo que es de este dispositivo (los avisos, el día de la
+// última copia…). Estos son los ajustes que también están en la nube.
 const ajustesQueSeQuedan = ["ergon-recordatorios", "ergon-consejeros"];
 
 // «Borrar todos mis datos» (Empezar de cero). Borra lo mismo que va en la
@@ -3112,7 +3151,7 @@ function cerrarSesionAqui(olvidar) {
     localStorage.removeItem("ergon-usuario-nube");
   }
   mostrarCuenta();
-  mostrarSalud();
+  mostrarReloj();
 }
 
 // Piezas de la sección Cuenta (en Archivo).
@@ -3154,8 +3193,9 @@ formEntrar.addEventListener("submit", async function (evento) {
   errorEntrar.textContent = "";
   formEntrar.reset();
   mostrarCuenta();
-  // Después de sincronizar, lo de los recordatorios y Salud (bloques 18 y 24)
-  sincronizar().then(revisarAvisos).then(revisarSalud);
+  // Después de sincronizar, lo de los recordatorios y el reloj (bloques 18
+  // y 24)
+  sincronizar().then(revisarAvisos).then(revisarReloj);
 });
 
 // «Salir»: pregunta, quita los avisos de este dispositivo (si los tenía),
@@ -3249,7 +3289,7 @@ function mostrarCuenta() {
   punto.title = estado.textContent;
 }
 
-// Llama a una función de Supabase (p. ej. «salud», bloque 24)
+// Llama a una función de Supabase (p. ej. «reloj», bloque 24)
 // con el pase de la sesión. Si dice que no, su explicación (en castellano)
 // pasa a ser el mensaje del error.
 async function llamarALaFuncion(nombre, cuerpo) {
@@ -3278,8 +3318,7 @@ async function llamarALaFuncion(nombre, cuerpo) {
 }
 
 // Un error al llamar a una función, convertido en mensaje para la sección
-// (los del servidor ya vienen explicados). Lo usa «Sueño desde Salud»
-// (bloque 24).
+// (los del servidor ya vienen explicados). Lo usa «Reloj» (bloque 24).
 function textoErrorFuncion(error) {
   if (error.message === "sesion") {
     return "Tu sesión ha caducado: vuelve a entrar.";
@@ -4645,9 +4684,31 @@ function textoNoches(cantidad) {
 }
 
 // Lo que duró una noche, para el resumen: «7 h 50 min» (apuntada a mano),
-// «7 h 35 min en cama, según Salud» (el iPhone) o «7 h 5 min dormido de 7
-// h 50 min en cama, según Salud» (un reloj).
+// «7 h 35 min en cama, según Salud» (el iPhone), «7 h 5 min dormido de 7
+// h 50 min en cama, según Salud» (un reloj, por Salud) o «7 h 5 min
+// dormido, según el reloj (puntuación 82 de 100, pulso medio 52…)» (el
+// reloj, por Intervals.icu).
 function horasEnTexto(noche) {
+  if (!tieneHoras(noche)) {
+    const partes = [];
+    if (noche.puntuacion) {
+      partes.push("puntuación " + noche.puntuacion + " de 100");
+    }
+    if (noche.pulso) {
+      partes.push("pulso medio " + noche.pulso);
+    }
+    if (noche.pulsoReposo) {
+      partes.push("pulso en reposo " + noche.pulsoReposo);
+    }
+    if (noche.vfc) {
+      partes.push("VFC " + noche.vfc + " ms");
+    }
+    let texto = textoHoras(minutosDeNoche(noche)) + " dormido, según el reloj";
+    if (partes.length > 0) {
+      texto += " (" + partes.join(", ") + ")";
+    }
+    return texto;
+  }
   const enCama = textoHoras(minutosDormidos(noche.acostarse, noche.levantarse));
   if (noche.fuente !== "salud") {
     return enCama;
@@ -4668,6 +4729,9 @@ function horasEnTexto(noche) {
 function calidadEnTexto(noche) {
   if (noche.calidad) {
     return "durmió " + noche.calidad;
+  }
+  if (noche.fuente === "reloj") {
+    return "";
   }
   return "no ha dicho cómo durmió";
 }
@@ -4747,8 +4811,8 @@ function habitoEnNumeros(habito) {
   );
 }
 
-// Un entreno en una línea: el día, el tipo, los minutos, la intensidad,
-// cada ejercicio con sus series y la nota.
+// Un entreno en una línea: el día, el tipo, los minutos, la intensidad (si
+// la hay), lo que midió el reloj, cada ejercicio con sus series y la nota.
 function entrenoEnTexto(entreno) {
   let texto =
     "- " +
@@ -4758,12 +4822,20 @@ function entrenoEnTexto(entreno) {
   if (entreno.minutos) {
     texto += ", " + entreno.minutos + " min";
   }
-  texto +=
-    ", intensidad " +
-    entreno.intensidad +
-    " (" +
-    textoIntensidad(entreno.intensidad) +
-    ")";
+  if (typeof entreno.intensidad === "number") {
+    texto +=
+      ", intensidad " +
+      entreno.intensidad +
+      " (" +
+      textoIntensidad(entreno.intensidad) +
+      ")";
+  }
+  if (entreno.reloj) {
+    const delReloj = estadisticasEnTexto(entreno.reloj);
+    if (delReloj.length > 0) {
+      texto += "; según el reloj: " + delReloj.join(", ");
+    }
+  }
   entreno.ejercicios.forEach(function (ejercicio) {
     let series = "sin series apuntadas";
     if (ejercicio.series.length > 0) {
@@ -4867,7 +4939,7 @@ function lineasSueno(datos) {
     return ["Sueño: aún no ha apuntado ninguna noche."];
   }
   const lineas = [
-    "Sueño (cada noche va por el día en que se levantó; las de las últimas 4 semanas, de la más antigua a la más nueva; las que dicen «según Salud» las midió el iPhone, que solo sabe el rato en cama, o un reloj, que también mide lo dormido; las demás las apuntó él):",
+    "Sueño (cada noche va por el día en que se levantó; las de las últimas 4 semanas, de la más antigua a la más nueva; las que dicen «según el reloj» las midió su reloj Suunto, que mide lo dormido de verdad pero no da la hora de acostarse; las que dicen «según Salud», el iPhone; las demás las apuntó él):",
   ];
   const sinApuntar = [];
   noches.forEach(function (noche) {
@@ -4875,17 +4947,26 @@ function lineasSueno(datos) {
       sinApuntar.push(fechaCorta(noche.dia));
       return;
     }
-    lineas.push(
-      "- " +
-        fechaConDia(noche.dia) +
-        ": de " +
+    let texto = horasEnTexto(noche.noche);
+    if (tieneHoras(noche.noche)) {
+      texto =
+        "de " +
         noche.noche.acostarse +
         " a " +
         noche.noche.levantarse +
         " (" +
-        horasEnTexto(noche.noche) +
-        "), " +
-        calidadEnTexto(noche.noche) +
+        texto +
+        ")";
+    }
+    const calidad = calidadEnTexto(noche.noche);
+    if (calidad) {
+      texto += ", " + calidad;
+    }
+    lineas.push(
+      "- " +
+        fechaConDia(noche.dia) +
+        ": " +
+        texto +
         "; " +
         diaEnTexto(noche.dia),
     );
@@ -4944,7 +5025,7 @@ function lineasEntrenos(ahora, enBreve) {
     return [lineaEntrenosPorSemana(ahora)];
   }
   const lineas = [
-    "Entrenos de las últimas 8 semanas (del más reciente al más antiguo; la intensidad va del 1 al 10; cada serie, kilos × repeticiones):",
+    "Entrenos de las últimas 8 semanas (del más reciente al más antiguo; la intensidad, que pone él, va del 1 al 10; cada serie, kilos × repeticiones; lo de «según el reloj» lo midió su Suunto):",
   ];
   recientes.slice(0, 30).forEach(function (entreno) {
     lineas.push(entrenoEnTexto(entreno));
@@ -6309,7 +6390,7 @@ function dibujarSueno(datosSueno) {
 
   if (noches.length === 0) {
     resumen.textContent =
-      "Aún no ha llegado ninguna noche. El sueño ya no se apunta a mano: llega solo.";
+      "Aún no ha llegado ninguna noche. El sueño llega solo del reloj (Archivo → Reloj).";
     contenedor.innerHTML = "";
     tabla.innerHTML = "";
     return;
@@ -6363,7 +6444,7 @@ function dibujarSueno(datosSueno) {
   // se midió mal)
   rellenarTabla(
     tabla,
-    ["Noche", "Me acosté", "Me levanté", "Horas", ""],
+    ["Noche", "De–a", "Horas", "Puntos", ""],
     noches
       .filter(function (noche) {
         return noche.noche !== null;
@@ -6373,11 +6454,15 @@ function dibujarSueno(datosSueno) {
           abrirVentanaSueno(noche.dia);
         });
         ver.setAttribute("aria-label", "Ver la " + nombreNoche(noche.dia));
+        let horas = "—";
+        if (tieneHoras(noche.noche)) {
+          horas = noche.noche.acostarse + "–" + noche.noche.levantarse;
+        }
         return [
           "al " + fechaCorta(noche.dia),
-          noche.noche.acostarse,
-          noche.noche.levantarse,
+          horas,
           textoHoras(noche.minutos),
+          noche.noche.puntuacion || "—",
           ver,
         ];
       }),
@@ -6417,7 +6502,15 @@ function dibujarEntrenos(datosEntrenos) {
     if (entreno.minutos) {
       partes.push(entreno.minutos + " min");
     }
-    partes.push("intensidad " + entreno.intensidad);
+    if (entreno.reloj && entreno.reloj.distancia) {
+      partes.push(textoDistancia(entreno.reloj.distancia));
+    }
+    if (typeof entreno.intensidad === "number") {
+      partes.push("intensidad " + entreno.intensidad);
+    }
+    if (entreno.reloj && entreno.reloj.pulsoMedio) {
+      partes.push("pulso " + entreno.reloj.pulsoMedio);
+    }
     if (entreno.ejercicios.length === 1) {
       partes.push("1 ejercicio");
     } else if (entreno.ejercicios.length > 1) {
@@ -6851,11 +6944,12 @@ document
 
 // ==========================================================================
 // 22. PROMETHEUS · EL SUEÑO DE CADA NOCHE
-// Cada noche se guarda por el día en que me levanté: a qué hora me acosté,
-// a qué hora me levanté y, si lo midió un reloj, lo dormido de verdad. Ya
-// no se apunta a mano (desde el 1 ene 2027): llega sola. Su ventana (al
-// tocar lo de anoche en Hoy, o «Ver» en los datos del sueño de Prometheus)
-// la enseña y deja borrarla si se midió mal.
+// Cada noche se guarda por el día en que me levanté. Ya no se apunta a
+// mano (desde el 1 ene 2027): llega sola del reloj (bloque 24), con lo
+// dormido de verdad, la puntuación, el pulso y la VFC, pero sin la hora de
+// acostarse ni la de levantarse (las de antes sí las tienen). Su ventana
+// (al tocar lo de anoche en Hoy, o «Ver» en los datos del sueño de
+// Prometheus) la enseña y deja borrarla si se midió mal.
 // ==========================================================================
 
 // Minutos dormidos entre dos horas ("23:40" y "07:30"). Si la de levantarse
@@ -6872,14 +6966,22 @@ function minutosDormidos(acostarse, levantarse) {
   return minutos;
 }
 
+// ¿Tiene la noche la hora de acostarse y la de levantarse? (las del reloj
+// no: solo traen lo dormido)
+function tieneHoras(noche) {
+  return Boolean(noche.acostarse && noche.levantarse);
+}
+
 // Los minutos de una noche: los dormidos de verdad si los midió un reloj
-// (los trae Salud, bloque 24: «dormido»); si no, de la hora de acostarse
-// a la de levantarse.
+// («dormido»); si no, de la hora de acostarse a la de levantarse.
 function minutosDeNoche(noche) {
   if (typeof noche.dormido === "number") {
     return noche.dormido;
   }
-  return minutosDormidos(noche.acostarse, noche.levantarse);
+  if (tieneHoras(noche)) {
+    return minutosDormidos(noche.acostarse, noche.levantarse);
+  }
+  return 0;
 }
 
 // Unos minutos en horas: «7 h 50 min», «8 h» o «45 min».
@@ -6918,8 +7020,16 @@ function textoNoche(noche) {
 // Una noche con sus horas, para el dato de la gráfica: «7 h 50 min,
 // dormiste bien (23:20–07:10)». Si llegó de Salud, lo dice y, si un reloj
 // midió lo dormido, también: «7 h 5 min dormido, dormiste bien
-// (23:30–07:20, de Salud)».
+// (23:30–07:20, de Salud)». Las del reloj, sin horas: «7 h 5 min dormido,
+// puntuación 82 (del reloj)».
 function textoNocheConHoras(noche) {
+  if (!tieneHoras(noche)) {
+    let delReloj = textoHoras(minutosDeNoche(noche)) + " dormido";
+    if (noche.puntuacion) {
+      delReloj += ", puntuación " + noche.puntuacion;
+    }
+    return delReloj + " (del reloj)";
+  }
   let texto = textoNoche(noche);
   if (typeof noche.dormido === "number") {
     texto = textoHoras(noche.dormido) + " dormido";
@@ -6970,8 +7080,9 @@ const detalleSueno = document.getElementById("sueno-detalle");
 // El día (en que me levanté) de la noche que enseña la ventana.
 let diaSuenoAbierto = "";
 
-// Abre la ventana con la noche de un día: sus horas, lo dormido (si lo
-// midió un reloj), cómo dormí (en las apuntadas a mano) y de dónde llegó.
+// Abre la ventana con la noche de un día: sus horas (si las tiene), lo
+// dormido (si lo midió un reloj), la puntuación, el pulso y la VFC (las del
+// reloj), cómo dormí (en las apuntadas a mano) y de dónde llegó.
 function abrirVentanaSueno(dia) {
   const noche = sueno[dia];
   if (!noche) {
@@ -6980,22 +7091,46 @@ function abrirVentanaSueno(dia) {
   diaSuenoAbierto = dia;
   tituloSueno.textContent = conMayuscula(nombreNoche(dia));
 
-  const lineas = [
-    "De " +
-      noche.acostarse +
-      " a " +
-      noche.levantarse +
-      ": " +
-      textoHoras(minutosDormidos(noche.acostarse, noche.levantarse)) +
-      " en cama.",
-  ];
+  const lineas = [];
+  if (tieneHoras(noche)) {
+    lineas.push(
+      "De " +
+        noche.acostarse +
+        " a " +
+        noche.levantarse +
+        ": " +
+        textoHoras(minutosDormidos(noche.acostarse, noche.levantarse)) +
+        " en cama.",
+    );
+  }
   if (typeof noche.dormido === "number") {
     lineas.push("Dormido de verdad: " + textoHoras(noche.dormido) + ".");
+  }
+  if (noche.puntuacion) {
+    lineas.push("Puntuación del sueño: " + noche.puntuacion + " de 100.");
+  }
+  if (noche.pulso && noche.pulsoReposo) {
+    lineas.push(
+      "Pulso medio durmiendo: " +
+        noche.pulso +
+        " (en reposo, " +
+        noche.pulsoReposo +
+        ").",
+    );
+  } else if (noche.pulso) {
+    lineas.push("Pulso medio durmiendo: " + noche.pulso + ".");
+  } else if (noche.pulsoReposo) {
+    lineas.push("Pulso en reposo: " + noche.pulsoReposo + ".");
+  }
+  if (noche.vfc) {
+    lineas.push("VFC: " + noche.vfc + " ms.");
   }
   if (noche.calidad) {
     lineas.push("Dormiste " + noche.calidad + ".");
   }
-  if (noche.fuente === "salud") {
+  if (noche.fuente === "reloj") {
+    lineas.push("Llegó del reloj.");
+  } else if (noche.fuente === "salud") {
     lineas.push("Llegó de Salud.");
   } else {
     lineas.push("La apuntaste a mano.");
@@ -7036,7 +7171,9 @@ cerrarAlTocarFuera(ventanaSueno);
 // (repeticiones y kilos). Puede marcar también un hábito de casilla (el
 // del gimnasio), para no apuntarlo dos veces. Se apunta, se cambia y se
 // borra en su ventana («+ Entreno» en Prometheus, o al tocar uno de la
-// lista).
+// lista). Los que llegan del reloj (bloque 24) traen sus estadísticas, que
+// la ventana enseña; en ellos se pueden añadir los ejercicios, la
+// intensidad y la nota.
 // ==========================================================================
 
 // Los tipos de entreno: su id (lo que se guarda) y su nombre.
@@ -7063,6 +7200,43 @@ function nombreTipo(id) {
 
 // Cómo de duro fue, en palabras: 1–3 suave, 4–6 media, 7–8 dura y 9–10 al
 // límite.
+// Una distancia en metros, para leer: «5,02 km» o «850 m».
+function textoDistancia(metros) {
+  if (metros < 1000) {
+    return metros + " m";
+  }
+  return (
+    (metros / 1000).toLocaleString("es-ES", { maximumFractionDigits: 2 }) +
+    " km"
+  );
+}
+
+// Lo que midió el reloj en un entreno, en trozos para leer: «5,02 km», «56
+// m de desnivel», «pulso medio 150 (máx. 178)», «380 kcal», «carga 45».
+function estadisticasEnTexto(reloj) {
+  const partes = [];
+  if (reloj.distancia) {
+    partes.push(textoDistancia(reloj.distancia));
+  }
+  if (reloj.desnivel) {
+    partes.push(reloj.desnivel + " m de desnivel");
+  }
+  if (reloj.pulsoMedio && reloj.pulsoMax) {
+    partes.push(
+      "pulso medio " + reloj.pulsoMedio + " (máx. " + reloj.pulsoMax + ")",
+    );
+  } else if (reloj.pulsoMedio) {
+    partes.push("pulso medio " + reloj.pulsoMedio);
+  }
+  if (reloj.calorias) {
+    partes.push(reloj.calorias + " kcal");
+  }
+  if (reloj.carga) {
+    partes.push("carga " + reloj.carga);
+  }
+  return partes;
+}
+
 function textoIntensidad(intensidad) {
   if (intensidad <= 3) {
     return "suave";
@@ -7128,6 +7302,7 @@ const campoEntrenoHabito = document.getElementById("entreno-habito");
 const campoEntrenoNota = document.getElementById("entreno-nota");
 const errorEntreno = document.getElementById("entreno-error");
 const botonBorrarEntreno = document.getElementById("entreno-eliminar");
+const textoEntrenoReloj = document.getElementById("entreno-reloj");
 
 // El entreno que se está cambiando (su id), o null si es uno nuevo.
 let entrenoEditado = null;
@@ -7353,11 +7528,23 @@ function abrirVentanaEntreno(id, habito) {
   }
   document.getElementById("entreno-titulo").textContent = titulo;
 
+  // Lo que midió el reloj (si llegó de él), encima de los campos
+  textoEntrenoReloj.hidden = !(entreno && entreno.reloj);
+  if (entreno && entreno.reloj) {
+    const partes = estadisticasEnTexto(entreno.reloj);
+    textoEntrenoReloj.textContent =
+      "Del reloj" +
+      (entreno.reloj.nombre ? " («" + entreno.reloj.nombre + "»)" : "") +
+      (partes.length > 0 ? ": " + partes.join(" · ") + "." : ".");
+  }
+
   if (entreno) {
     campoEntrenoFecha.value = entreno.fecha;
     campoEntrenoTipo.value = entreno.tipo;
     campoEntrenoMinutos.value = entreno.minutos || "";
-    campoIntensidad.value = entreno.intensidad;
+    // Los del reloj llegan sin intensidad: de entrada, la del último
+    campoIntensidad.value =
+      entreno.intensidad || (ultimo && ultimo.intensidad) || 6;
     campoEntrenoNota.value = entreno.nota;
     rellenarHabitosEntreno(entreno.habito);
     ejerciciosVentana = ejerciciosComoTexto(entreno.ejercicios);
@@ -7489,8 +7676,16 @@ formEntreno.addEventListener("submit", function (evento) {
     ejercicios = leidos.ejercicios;
   }
 
+  // Lo que llegó del reloj (de dónde, su id y sus estadísticas) se queda
   const id = entrenoEditado || "e" + Date.now();
-  entrenos[id] = {
+  const antes = entrenos[id] || {};
+  const delReloj = {};
+  ["fuente", "relojId", "reloj"].forEach(function (campo) {
+    if (antes[campo] !== undefined) {
+      delReloj[campo] = antes[campo];
+    }
+  });
+  entrenos[id] = Object.assign(delReloj, {
     id: id,
     fecha: fecha,
     tipo: campoEntrenoTipo.value,
@@ -7499,7 +7694,7 @@ formEntreno.addEventListener("submit", function (evento) {
     ejercicios: ejercicios,
     nota: campoEntrenoNota.value.trim(),
     habito: campoEntrenoHabito.value,
-  };
+  });
   guardarEntreno(id);
 
   if (campoEntrenoHabito.value) {
@@ -7511,7 +7706,8 @@ formEntreno.addEventListener("submit", function (evento) {
 });
 
 // «Borrar»: pregunta antes y borra el entreno (el hábito que marcó se
-// queda marcado: se puede desmarcar en Hoy).
+// queda marcado: se puede desmarcar en Hoy). Si llegó del reloj, no
+// vuelve.
 botonBorrarEntreno.addEventListener("click", async function () {
   const entreno = entrenos[entrenoEditado];
   const borrar = await preguntar(
@@ -7541,23 +7737,25 @@ document
   });
 
 // ==========================================================================
-// 24. SUEÑO · DESDE SALUD DEL IPHONE
-// Ergon no puede leer la app Salud (solo las apps nativas pueden), pero un
-// atajo de la app Atajos sí: lee el «Análisis del sueño» de los últimos
-// días y lo manda a la función «salud» de Supabase con un código tuyo. La
-// función saca de ahí cada noche y la guarda como si la hubieras apuntado
-// («sueno:<día>», con fuente: "salud"); Ergon la baja al volver a él y la
-// enseña en Hoy (bloque 8) y en Prometheus. En Archivo están el código y
-// los pasos para crear el atajo. (Con el reloj Suunto, que no pasa el
-// sueño a Salud, esto se cambiará por Intervals.icu.)
+// 24. RELOJ · SUUNTO A TRAVÉS DE INTERVALS.ICU
+// Ergon no puede leer el reloj, pero Intervals.icu sí: recoge de Suunto el
+// sueño, los pasos y los entrenos unas tres veces al día. La función
+// «reloj» de Supabase (supabase/functions/reloj) los lee de Intervals.icu
+// cada dos horas y los guarda en la nube como si los hubieras apuntado
+// («sueno:<día>», «entreno:r<id>», los pasos en el hábito de pasos y el
+// hábito del gimnasio marcado); Ergon los baja al sincronizar. Lo que
+// cambies o borres a mano manda. En Archivo → Reloj: cómo está, «Unir el
+// reloj» (la primera vez) y «Traer ahora». (Hasta el 1 ene 2027, el sueño
+// llegaba de la app Salud con un atajo del iPhone.)
 // ==========================================================================
 
-// Cómo está el código, según la función: { codigo, creada, ultima } (null
-// mientras no se sabe); el código recién creado (solo se enseña ahora:
-// después, solo existe su huella) y el último fallo ("" si ninguno).
-let estadoSalud = null;
-let codigoSaludNuevo = "";
-let errorSalud = "";
+// Cómo está el reloj, según la función: { clave, unido, otro, ultima,
+// error } (null mientras no se sabe); lo que se está haciendo o acaba de
+// pasar («Trayendo…», «Traídas 2 noches…») y el último fallo ("" si
+// ninguno).
+let estadoReloj = null;
+let mensajeReloj = "";
+let errorReloj = "";
 
 // Cuándo pasó algo, para leer: «hoy a las 09:02», «ayer a las 22:15» o
 // «16 oct a las 08:00».
@@ -7577,112 +7775,129 @@ function cuandoFue(momento) {
   return fechaCorta(dia) + " a las " + hora;
 }
 
-// Dibuja la sección «Sueño desde Salud» (en Archivo), solo con la cuenta
-// abierta: cómo está el código, el código recién creado, la casilla de
-// este iPhone y, en los pasos del atajo, la dirección de la función y la
-// clave publicable (las mismas del bloque 16; no son secretas).
-function mostrarSalud() {
-  const seccion = document.getElementById("seccion-salud");
+// Lo traído, en una frase: «Han llegado 2 noches, 1 entreno y los pasos
+// de 3 días.» (o «No había nada nuevo.»).
+function textoTraido(resumen) {
+  const partes = [];
+  if (resumen.noches === 1) {
+    partes.push("1 noche");
+  } else if (resumen.noches > 1) {
+    partes.push(resumen.noches + " noches");
+  }
+  if (resumen.entrenos === 1) {
+    partes.push("1 entreno");
+  } else if (resumen.entrenos > 1) {
+    partes.push(resumen.entrenos + " entrenos");
+  }
+  if (resumen.pasos === 1) {
+    partes.push("los pasos de 1 día");
+  } else if (resumen.pasos > 1) {
+    partes.push("los pasos de " + resumen.pasos + " días");
+  }
+  if (partes.length === 0) {
+    return "No había nada nuevo.";
+  }
+  // «Ha llegado 1 noche.», pero «Han llegado 2 noches y 1 entreno.»
+  let verbo = "Han llegado ";
+  if (partes.length === 1 && partes[0].startsWith("1 ")) {
+    verbo = "Ha llegado ";
+  }
+  return verbo + enFrase(partes) + ".";
+}
+
+// Dibuja la sección Reloj (en Archivo), solo con la cuenta abierta: cómo
+// está y sus botones («Unir el reloj» o «Traer ahora»).
+function mostrarReloj() {
+  const seccion = document.getElementById("seccion-reloj");
   seccion.hidden = !hayNube() || !sesion;
   if (seccion.hidden) {
     return;
   }
 
-  document.getElementById("salud-url").textContent =
-    nube.url + "/functions/v1/salud";
-  document.getElementById("salud-clave").textContent = nube.clave;
-
   let estado = "";
-  if (errorSalud) {
-    estado = errorSalud;
-  } else if (estadoSalud && estadoSalud.codigo) {
-    estado =
-      "Tienes un código desde el " +
-      fechaCorta(new Date(estadoSalud.creada).toLocaleDateString("en-CA")) +
-      ".";
-    if (estadoSalud.ultima) {
+  if (errorReloj) {
+    estado = errorReloj;
+  } else if (mensajeReloj) {
+    estado = mensajeReloj;
+  } else if (estadoReloj && estadoReloj.otro) {
+    estado = "El reloj está unido a otra cuenta de Ergon.";
+  } else if (estadoReloj && estadoReloj.unido) {
+    estado = "Unido.";
+    if (estadoReloj.ultima) {
       estado +=
-        " Última noche recibida: " + cuandoFue(estadoSalud.ultima) + ".";
-    } else {
-      estado += " Aún no ha llegado ninguna noche.";
+        " Última vez que trajo datos: " + cuandoFue(estadoReloj.ultima) + ".";
     }
-  } else if (estadoSalud) {
-    estado = "Aún no tienes código.";
+    if (estadoReloj.error) {
+      estado += " La última vez falló: " + estadoReloj.error;
+    }
+  } else if (estadoReloj && !estadoReloj.clave) {
+    estado = "Falta la clave de Intervals.icu en Supabase: mira «Cómo unirlo».";
+  } else if (estadoReloj) {
+    estado = "Aún no está unido.";
   }
-  document.getElementById("salud-estado").textContent = estado;
+  document.getElementById("reloj-estado").textContent = estado;
 
-  let textoBoton = "Crear mi código";
-  if (estadoSalud && estadoSalud.codigo) {
-    textoBoton = "Cambiar el código";
-  }
-  document.getElementById("boton-codigo-salud").textContent = textoBoton;
-
-  document.getElementById("salud-codigo-caja").hidden = codigoSaludNuevo === "";
-  document.getElementById("salud-codigo").textContent = codigoSaludNuevo;
+  const unido = Boolean(estadoReloj && estadoReloj.unido);
+  const otro = Boolean(estadoReloj && estadoReloj.otro);
+  document.getElementById("boton-unir-reloj").hidden = unido || otro;
+  document.getElementById("boton-traer-reloj").hidden = !unido;
 }
 
-// Pregunta a la función cómo está el código (al abrir la app, después de
+// Pregunta a la función cómo está el reloj (al abrir la app, después de
 // sincronizar, y al entrar en la cuenta).
-async function revisarSalud() {
+async function revisarReloj() {
   if (!hayNube() || !sesion) {
     return;
   }
   try {
-    estadoSalud = await llamarALaFuncion("salud", { accion: "estado" });
-    errorSalud = "";
+    estadoReloj = await llamarALaFuncion("reloj", { accion: "estado" });
+    errorReloj = "";
   } catch (error) {
-    errorSalud = textoErrorFuncion(error);
+    errorReloj = textoErrorFuncion(error);
   }
-  mostrarSalud();
+  mostrarReloj();
 }
 
-// «Crear mi código» (o «Cambiar el código», preguntando antes: el de antes
-// deja de valer).
-async function crearCodigoSalud() {
-  if (estadoSalud && estadoSalud.codigo) {
-    const seguro = await preguntar(
-      "¿Cambiar el código de Salud? El de ahora dejará de valer: tendrás que poner el nuevo en el atajo.",
-      "Cambiar",
-      "Cancelar",
-    );
-    if (!seguro) {
-      return;
-    }
+// «Unir el reloj» (accion "unir": comprueba la clave y trae el último mes)
+// y «Traer ahora» (accion "traer": la última semana). Mientras tanto, los
+// botones se apagan. Al acabar, se sincroniza para bajar lo que ha llegado.
+async function llamarAlReloj(accion, mientras) {
+  const botones = document.querySelectorAll(
+    "#seccion-reloj .pie-botones button",
+  );
+  botones.forEach(function (boton) {
+    boton.disabled = true;
+  });
+  errorReloj = "";
+  mensajeReloj = mientras;
+  mostrarReloj();
+
+  try {
+    const respuesta = await llamarALaFuncion("reloj", { accion: accion });
+    estadoReloj = respuesta.estado;
+    mensajeReloj = textoTraido(respuesta.resumen);
+    await sincronizar();
+  } catch (error) {
+    mensajeReloj = "";
+    errorReloj = textoErrorFuncion(error);
   }
 
-  errorSalud = "";
-  try {
-    const respuesta = await llamarALaFuncion("salud", {
-      accion: "crear-codigo",
-    });
-    codigoSaludNuevo = respuesta.codigo;
-    estadoSalud = respuesta.estado;
-  } catch (error) {
-    errorSalud = textoErrorFuncion(error);
-  }
-  mostrarSalud();
+  botones.forEach(function (boton) {
+    boton.disabled = false;
+  });
+  mostrarReloj();
 }
 
 document
-  .getElementById("boton-codigo-salud")
-  .addEventListener("click", crearCodigoSalud);
-
-// Los botones «Copiar»: copian el texto de su caja (data-copiar: su id) y,
-// un momento, dicen «Copiado».
-document.querySelectorAll(".salud-copiar").forEach(function (boton) {
-  boton.addEventListener("click", async function () {
-    const texto = document.getElementById(boton.dataset.copiar).textContent;
-    try {
-      await navigator.clipboard.writeText(texto);
-      boton.textContent = "Copiado";
-    } catch (error) {
-      boton.textContent = "No se ha podido";
-    }
-    setTimeout(function () {
-      boton.textContent = "Copiar";
-    }, 1500);
+  .getElementById("boton-unir-reloj")
+  .addEventListener("click", function () {
+    llamarAlReloj("unir", "Uniendo el reloj y trayendo el último mes…");
   });
-});
+document
+  .getElementById("boton-traer-reloj")
+  .addEventListener("click", function () {
+    llamarAlReloj("traer", "Trayendo los datos del reloj…");
+  });
 
 // ==========================================================================
 // 25. BARRA SUPERIOR Y NAVEGACIÓN
@@ -7777,7 +7992,7 @@ if ("serviceWorker" in navigator) {
 // Vuelve a dibujar todo. Se llama cada vez que cambia algo.
 function actualizarTodo() {
   mostrarCuenta();
-  mostrarSalud();
+  mostrarReloj();
   mostrarSuenoDeAnoche();
   mostrarHabitos();
   mostrarHistorial();
@@ -7807,11 +8022,11 @@ if (document.querySelector(selectorPantalla)) {
 
 // Con la cuenta abierta, sincronizar nada más abrir y, después, apagar los
 // recordatorios antiguos y revisar los avisos de este dispositivo (bloque
-// 18) y el código de Salud (24).
+// 18) y el reloj (24).
 sincronizar()
   .then(apagarRecordatoriosAntiguos)
   .then(revisarAvisos)
-  .then(revisarSalud);
+  .then(revisarReloj);
 
 // En el iPhone, la app puede quedarse abierta de fondo y volver horas
 // después. Al volver (visibilitychange): si ya es otro día, se recarga para
