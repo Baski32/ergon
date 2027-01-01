@@ -277,9 +277,17 @@ function reglasEn(habito, dia) {
   return habito;
 }
 
-// ¿Toca este hábito este día?
+// ¿Está en pausa ese día? «pausas»: [{ desde, hasta }] (sin «hasta», hasta
+// que se reanude). Ver pausaEn en script.js.
+function enPausa(habito, dia) {
+  return (habito.pausas || []).some(function (pausa) {
+    return pausa.desde <= dia && (!pausa.hasta || dia <= pausa.hasta);
+  });
+}
+
+// ¿Toca este hábito este día? Antes de su inicio o en pausa, nunca.
 function tocaEn(habito, dia) {
-  if (dia < inicioDe(habito)) {
+  if (dia < inicioDe(habito) || enPausa(habito, dia)) {
     return false;
   }
   if (habito.frecuencia === "dias") {

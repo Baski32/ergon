@@ -201,7 +201,8 @@ async function mostrarCitaDelDia() {
 // Cada hábito tiene una frecuencia (cuándo toca: todos los días, días
 // concretos o unas veces por semana) y una medida (cómo se cumple).
 // Si se edita, sus reglas antiguas se guardan con fecha («cambios»), y los
-// días pasados se siguen juzgando con las reglas que tenían.
+// días pasados se siguen juzgando con las reglas que tenían. Y se puede
+// poner en pausa («pausas»): esos días no tocan.
 // ==========================================================================
 
 // Letra de cada día en el orden de getDay(): 0 = domingo, 1 = lunes…
@@ -256,11 +257,66 @@ function reglasEn(habito, clave) {
   return habito;
 }
 
-// ¿Toca este hábito en esta fecha? Antes de su inicio, nunca. Después, los
-// diarios (y los antiguos, sin frecuencia) tocan siempre; los de días
-// concretos, solo sus días.
+// ---------- Pausas ----------
+// Un hábito se puede poner en pausa (unas vacaciones, una lesión o uno que
+// ya no haces): «pausas» guarda cada una con su primer día («desde») y el
+// último («hasta»; sin él, dura hasta que se reanude). Los días en pausa no
+// tocan: el hábito no sale en Hoy, la racha ni suma ni se rompe y no
+// cuentan en la constancia. Nada se borra.
+
+// La pausa que cubre un día ("2027-01-05"), o undefined si ese día no
+// estaba en pausa.
+function pausaEn(habito, clave) {
+  return (habito.pausas || []).find(function (pausa) {
+    return pausa.desde <= clave && (!pausa.hasta || clave <= pausa.hasta);
+  });
+}
+
+// La pausa de ahora o la que está por venir (solo puede haber una), o
+// undefined. Las que ya terminaron no cuentan.
+function pausaPendiente(habito) {
+  return (habito.pausas || []).find(function (pausa) {
+    return !pausa.hasta || pausa.hasta >= hoy;
+  });
+}
+
+// ¿Hay algún día en pausa en la semana que empieza ese lunes? En los de
+// «unas veces por semana», una semana así no rompe la racha (y, si se llega
+// a las veces, suma igual).
+function semanaConPausa(habito, lunes) {
+  const dia = new Date(lunes);
+  for (let i = 0; i < 7; i++) {
+    if (pausaEn(habito, dia.toLocaleDateString("en-CA"))) {
+      return true;
+    }
+    dia.setDate(dia.getDate() + 1);
+  }
+  return false;
+}
+
+// Un día con su mes y sin el año: "2027-01-12" → «12 de enero».
+function diaYMes(clave) {
+  return new Date(clave + "T00:00").toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+  });
+}
+
+// Hasta cuándo dura una pausa: «hasta el 12 de enero» o, si no tiene fin,
+// «hasta que lo reanudes».
+function hastaCuando(pausa) {
+  if (pausa.hasta) {
+    return "hasta el " + diaYMes(pausa.hasta);
+  }
+  return "hasta que lo reanudes";
+}
+
+// ¿Toca este hábito en esta fecha? Antes de su inicio o en pausa, nunca.
+// Después, los diarios (y los antiguos, sin frecuencia) tocan siempre; los
+// de días concretos, solo sus días.
 function tocaEn(habito, fecha) {
-  if (fecha.toLocaleDateString("en-CA") < inicioDe(habito)) {
+  const clave = fecha.toLocaleDateString("en-CA");
+  if (clave < inicioDe(habito) || pausaEn(habito, clave)) {
     return false;
   }
 
@@ -292,12 +348,20 @@ function estaCumplido(habito, habitosDia) {
 
 // ¿Hoy ya no tiene remedio? En los de «unas veces por semana», si ya no da
 // tiempo a llegar esta semana; en templanza, si hubo recaída; en los de
-// «como mucho», si el número apuntado hoy pasa del máximo.
+// «como mucho», si el número apuntado hoy pasa del máximo. En pausa, nunca
+// (ni, en los semanales, en una semana con algún día en pausa).
 function hoyYaFallado(habito) {
   const valor = habitosHoy[habito.id];
 
+  if (pausaEn(habito, hoy)) {
+    return false;
+  }
+
   if (habito.frecuencia === "semanal") {
     const ahora = new Date();
+    if (semanaConPausa(habito, lunesDe(ahora))) {
+      return false;
+    }
     const hechas = vecesEnSemana(habito, ahora);
     // Días que quedan hasta el domingo, hoy incluido (si hoy ya está hecho, no)
     let quedan = 7 - ((ahora.getDay() + 6) % 7);
@@ -356,6 +420,7 @@ function semanaCumplida(habito, lunes) {
 // Racha de los hábitos de «unas veces por semana»: semanas seguidas llegando
 // a las veces que tocan. La semana actual suma si ya se ha llegado; si no,
 // aún hay tiempo (salvo que ya no dé tiempo: entonces la racha cae a 0).
+// Una semana con algún día en pausa en la que no se llegó ni suma ni rompe.
 function calcularRachaSemanas(habito) {
   let racha = 0;
   const lunes = lunesDe(new Date());
@@ -380,7 +445,7 @@ function calcularRachaSemanas(habito) {
 
     if (semanaCumplida(habito, lunes)) {
       racha++;
-    } else {
+    } else if (!semanaConPausa(habito, lunes)) {
       break;
     }
   }
@@ -389,7 +454,8 @@ function calcularRachaSemanas(habito) {
 }
 
 // Racha de un hábito: días seguidos cumpliéndolo, contando hacia atrás desde
-// hoy (los días de descanso ni suman ni rompen la racha). Con comodín, el
+// hoy (los días de descanso y los de pausa ni suman ni rompen la racha). Con
+// comodín, el
 // primer fallo de cada semana tampoco la rompe. En los de «unas veces por
 // semana» se cuentan semanas.
 function calcularRacha(id) {
@@ -422,6 +488,12 @@ function calcularRacha(id) {
     // Antes de empezar el hábito ya no hay nada que contar
     if (clave < inicio) {
       break;
+    }
+
+    // Los días en pausa se saltan (aunque en templanza no haya recaída)
+    if (pausaEn(habito, clave)) {
+      fecha.setDate(fecha.getDate() - 1);
+      continue;
     }
 
     // Las reglas que tenía el hábito ese día
@@ -552,7 +624,8 @@ function resumenDelDia(fecha) {
     // Los de «unas veces por semana» no tienen días fijos: solo cuentan el día
     // que se hacen (así, un día sin hacerlos no estropea el mosaico)
     if (reglas.frecuencia === "semanal") {
-      if (clave <= hoy && estaCumplido(reglas, habitosDia)) {
+      const enPausa = pausaEn(habito, clave);
+      if (clave <= hoy && !enPausa && estaCumplido(reglas, habitosDia)) {
         tocan++;
         cumplidos++;
       }
@@ -771,7 +844,9 @@ function crearSelectorIconos(caja, grupo, marcado, alElegir) {
 // Las fichas de la pantalla Hoy. La del deporte, al marcarla, pregunta si
 // apuntar el entreno. Con las flechas de encima (o tocando un día de la
 // semana) se va a uno de los 7 días anteriores para marcar lo que se olvidó
-// o corregir lo que se marcó mal.
+// o corregir lo que se marcó mal. Los que están en pausa van abajo, en «En
+// pausa». Dejando el dedo sobre una ficha, se levanta y se puede mover a
+// otro sitio (al final del bloque).
 // ==========================================================================
 
 // Id del hábito recién creado (bloque 6): su ficha brilla un momento.
@@ -865,6 +940,45 @@ function mostrarDiaVisible() {
   document.getElementById("lista-habitos").classList.toggle("pasado", !esHoy);
 }
 
+// El botón del lápiz de un hábito: abre su ventana para editarlo, pausarlo
+// o borrarlo.
+function crearLapiz(habito) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.classList.add("boton-editar");
+  boton.title = "Editar hábito";
+  boton.setAttribute("aria-label", "Editar «" + habito.nombre + "»");
+  boton.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#editar"></use></svg>';
+  boton.addEventListener("click", function () {
+    abrirVentanaHabito(habito);
+  });
+  return boton;
+}
+
+// «En pausa», debajo de la lista: los hábitos que el día que se ve están
+// en pausa, cada uno con hasta cuándo y su lápiz (en su ventana se
+// reanuda). Va plegado para que no estorbe; si no hay ninguno, no sale.
+function mostrarEnPausa(enPausa) {
+  const lista = document.getElementById("lista-en-pausa");
+  lista.innerHTML = "";
+  document.getElementById("en-pausa").hidden = enPausa.length === 0;
+  document.getElementById("en-pausa-cuantos").textContent = enPausa.length;
+
+  enPausa.forEach(function (habito) {
+    const item = document.createElement("li");
+    const nombre = document.createElement("span");
+    nombre.classList.add("en-pausa-nombre");
+    nombre.textContent = habito.nombre;
+    const detalle = document.createElement("small");
+    detalle.classList.add("habito-detalles");
+    detalle.textContent = hastaCuando(pausaEn(habito, diaVisible));
+    nombre.append(detalle);
+    item.append(crearIcono(iconoDe(habito)), nombre, crearLapiz(habito));
+    lista.append(item);
+  });
+}
+
 // ¿Ese día (pasado) ya salió mal? En templanza, si hubo recaída; en los de
 // «como mucho», si el número apuntado pasa del máximo. (Hoy lo decide
 // hoyYaFallado, bloque 3, que mira también si aún da tiempo.)
@@ -956,6 +1070,13 @@ function avisoEntreno(habito, delReloj) {
 // En un día pasado, cada hábito con las reglas que tenía ese día, y sin los
 // que aún no existían. La racha es siempre la de ahora.
 function mostrarHabitos() {
+  // Mientras se arrastra una ficha no se redibuja (se perdería): se hace al
+  // soltarla
+  if (arrastre && arrastre.levantada) {
+    redibujarAlSoltar = true;
+    return;
+  }
+
   const lista = document.getElementById("lista-habitos");
   lista.innerHTML = "";
   mostrarDiaVisible();
@@ -963,6 +1084,8 @@ function mostrarHabitos() {
   const esHoy = diaVisible === hoy;
   const fechaVisible = new Date(diaVisible + "T00:00");
   const apuntado = apuntadoVisible();
+  // Los que ese día están en pausa: van aparte, en «En pausa»
+  const enPausa = [];
 
   // Mensaje si aún no hay hábitos
   if (habitos.length === 0) {
@@ -976,10 +1099,17 @@ function mostrarHabitos() {
       return;
     }
 
+    if (pausaEn(habito, diaVisible)) {
+      enPausa.push(habito);
+      return;
+    }
+
     // Las reglas que tenía el hábito ese día (hoy, las de ahora)
     const reglas = reglasEn(habito, diaVisible);
 
+    // data-id: el id del hábito, para saber el orden al arrastrar
     const item = document.createElement("li");
+    item.dataset.id = habito.id;
     const etiqueta = document.createElement("label");
 
     // Casilla (se marca como hecho), campo de número (cantidad)
@@ -1106,6 +1236,12 @@ function mostrarHabitos() {
       detalles.push("ese día tocaba descanso");
     }
 
+    // Una pausa que aún no ha empezado
+    const proxima = pausaPendiente(habito);
+    if (esHoy && proxima && proxima.desde > hoy) {
+      detalles.push("en pausa a partir del " + diaYMes(proxima.desde));
+    }
+
     if (detalles.length > 0) {
       const textoDetalles = document.createElement("small");
       textoDetalles.classList.add("habito-detalles");
@@ -1148,17 +1284,7 @@ function mostrarHabitos() {
     }
 
     // Botón del lápiz: abre la ventana para editar (o borrar) el hábito
-    const botonEditar = document.createElement("button");
-    botonEditar.type = "button";
-    botonEditar.classList.add("boton-editar");
-    botonEditar.title = "Editar hábito";
-    botonEditar.setAttribute("aria-label", "Editar «" + habito.nombre + "»");
-    botonEditar.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#editar"></use></svg>';
-
-    botonEditar.addEventListener("click", function () {
-      abrirVentanaHabito(habito);
-    });
+    const botonEditar = crearLapiz(habito);
 
     // El recién creado brilla un momento
     if (habito.id === habitoRecienCreado) {
@@ -1191,11 +1317,21 @@ function mostrarHabitos() {
     lista.append(item);
   });
 
-  // Un día pasado en el que aún no había ningún hábito
+  // Sin ninguna ficha: todos en pausa, o un día pasado en el que aún no
+  // había ningún hábito
   if (habitos.length > 0 && lista.children.length === 0) {
-    lista.innerHTML =
-      "<li class='sin-habitos'>Ese día aún no tenías ningún hábito.</li>";
+    let texto = "Ese día aún no tenías ningún hábito.";
+    if (enPausa.length > 0 && esHoy) {
+      texto = "Todos tus hábitos están en pausa.";
+    } else if (enPausa.length > 0) {
+      texto = "Ese día todos tus hábitos estaban en pausa.";
+    }
+    const vacio = document.createElement("li");
+    vacio.classList.add("sin-habitos");
+    vacio.textContent = texto;
+    lista.append(vacio);
   }
+  mostrarEnPausa(enPausa);
 
   // Llevar la vista hasta el hábito recién creado (una sola vez)
   const nuevo = lista.querySelector(".recien-creado");
@@ -1225,12 +1361,298 @@ document
     verDia(hoy);
   });
 
+// ---------- Ordenar arrastrando ----------
+// Como las apps del iPhone: se deja el dedo (o el ratón) quieto sobre una
+// ficha un momento, la ficha se levanta y se lleva arrastrándola; las demás
+// se apartan y tiemblan un poco. Al soltarla se guarda el nuevo orden, que
+// es el de la lista «habitos»: vale para toda la app y se sube a la nube.
+// Las fichas de descanso (van al final) y las que están en pausa no se
+// mueven.
+
+const listaHabitos = document.getElementById("lista-habitos");
+
+// Cuánto hay que dejar el dedo quieto (en milisegundos) y cuánto se puede
+// mover mientras tanto (en píxeles): si se mueve más, es que quería
+// desplazar la página.
+const esperaParaLevantar = 450;
+const margenQuieto = 8;
+
+// El arrastre en marcha (null si no hay ninguno): la ficha, el dedo, dónde
+// empezó, dónde está ahora y si la ficha ya se ha levantado.
+let arrastre = null;
+
+// Cuándo acabó el último arrastre: el toque de soltar no debe marcar la
+// casilla ni pulsar ningún botón.
+let finDelArrastre = 0;
+
+// Si algo quiso redibujar la lista mientras se arrastraba (una bajada de
+// la nube), se redibuja al soltar.
+let redibujarAlSoltar = false;
+
+// Las fichas que se pueden mover, en el orden en que se ven.
+function fichasMovibles() {
+  return Array.from(
+    listaHabitos.querySelectorAll("li[data-id]:not(.descanso)"),
+  );
+}
+
+// Al poner el dedo en una ficha: empieza a contar el rato. Fuera del campo
+// de la cantidad (ahí, dejar el dedo sirve para escribir) y de la pregunta
+// del entreno.
+listaHabitos.addEventListener("pointerdown", function (evento) {
+  const ficha = evento.target.closest("li[data-id]");
+  if (
+    arrastre ||
+    !evento.isPrimary ||
+    evento.button !== 0 ||
+    !ficha ||
+    ficha.classList.contains("descanso") ||
+    evento.target.closest("input[type='number'], .habito-aviso-entreno")
+  ) {
+    return;
+  }
+
+  arrastre = {
+    ficha: ficha,
+    puntero: evento.pointerId,
+    x: evento.clientX,
+    y: evento.clientY,
+    ahoraY: evento.clientY,
+    levantada: false,
+    movida: false,
+    temporizador: setTimeout(levantarFicha, esperaParaLevantar),
+  };
+});
+
+// Pasado el rato sin moverse: la ficha se levanta (un poco más grande y con
+// sombra) y se apunta dónde estaban el dedo y la ficha en la página (con
+// lo desplazada que está: window.scrollY).
+function levantarFicha() {
+  arrastre.levantada = true;
+  arrastre.dedoInicio = arrastre.ahoraY + window.scrollY;
+  arrastre.fichaInicio = arrastre.ficha.offsetTop;
+  arrastre.ficha.classList.add("levantada");
+  listaHabitos.classList.add("ordenando");
+  // Una vibración cortita, en los móviles que la tienen (el iPhone, no)
+  if (navigator.vibrate) {
+    navigator.vibrate(10);
+  }
+  desplazarSola();
+}
+
+// Deja de contar el rato (se soltó antes o se movió para desplazar).
+function cancelarEspera() {
+  clearTimeout(arrastre.temporizador);
+  arrastre = null;
+}
+
+// Cambia algo del orden (cambiar) y desliza la otra ficha desde donde
+// estaba hasta su nuevo sitio: se pone, sin animación, donde estaba
+// (translateY) y luego vuelve a 0 con la transición del CSS.
+function deslizar(otra, cambiar) {
+  const antes = otra.offsetTop;
+  cambiar();
+  otra.style.transition = "none";
+  otra.style.transform = "translateY(" + (antes - otra.offsetTop) + "px)";
+  // Leer su tamaño obliga al navegador a colocarla ya (si no, no animaría)
+  otra.getBoundingClientRect();
+  otra.style.transition = "";
+  otra.style.transform = "";
+}
+
+// Lleva la ficha al dedo y, si su centro pasa el de la de al lado, las
+// cambia de sitio. offsetTop es dónde está cada ficha en la lista sin
+// contar su translateY.
+function moverFicha() {
+  const ficha = arrastre.ficha;
+  const dedo = arrastre.ahoraY + window.scrollY;
+  // Donde tiene que verse la parte de arriba de la ficha
+  const arriba = arrastre.fichaInicio + (dedo - arrastre.dedoInicio);
+  const centro = arriba + ficha.offsetHeight / 2;
+
+  // Puede pasar más de una si el dedo va rápido
+  let cambiada = true;
+  while (cambiada) {
+    cambiada = false;
+    const fichas = fichasMovibles();
+    const posicion = fichas.indexOf(ficha);
+    const siguiente = fichas[posicion + 1];
+    const anterior = fichas[posicion - 1];
+
+    if (
+      siguiente &&
+      centro > siguiente.offsetTop + siguiente.offsetHeight / 2
+    ) {
+      deslizar(siguiente, function () {
+        siguiente.after(ficha);
+      });
+      cambiada = true;
+    } else if (
+      anterior &&
+      centro < anterior.offsetTop + anterior.offsetHeight / 2
+    ) {
+      deslizar(anterior, function () {
+        anterior.before(ficha);
+      });
+      cambiada = true;
+    }
+  }
+
+  ficha.style.transform = "translateY(" + (arriba - ficha.offsetTop) + "px)";
+}
+
+// Con la ficha cerca del borde de arriba o de abajo de la pantalla, la
+// página se desplaza sola (más deprisa cuanto más cerca). Se repite en cada
+// fotograma (requestAnimationFrame) mientras la ficha siga levantada.
+function desplazarSola() {
+  if (!arrastre || !arrastre.levantada) {
+    return;
+  }
+  const borde = 90;
+  const abajo = window.innerHeight - borde;
+  let paso = 0;
+  if (arrastre.movida && arrastre.ahoraY < borde) {
+    paso = -Math.ceil((borde - arrastre.ahoraY) / 6);
+  } else if (arrastre.movida && arrastre.ahoraY > abajo) {
+    paso = Math.ceil((arrastre.ahoraY - abajo) / 6);
+  }
+  if (paso !== 0) {
+    window.scrollBy(0, paso);
+    moverFicha();
+  }
+  requestAnimationFrame(desplazarSola);
+}
+
+// Al mover el dedo: antes de levantarse, si se mueve más del margen, era
+// para desplazar la página; ya levantada, la ficha lo sigue.
+document.addEventListener("pointermove", function (evento) {
+  if (!arrastre || evento.pointerId !== arrastre.puntero) {
+    return;
+  }
+  arrastre.ahoraY = evento.clientY;
+
+  if (!arrastre.levantada) {
+    const lejosX = Math.abs(evento.clientX - arrastre.x) > margenQuieto;
+    const lejosY = Math.abs(evento.clientY - arrastre.y) > margenQuieto;
+    if (lejosX || lejosY) {
+      cancelarEspera();
+    }
+    return;
+  }
+  arrastre.movida = true;
+  moverFicha();
+});
+
+// Al soltar: la ficha baja a su hueco (la transición del CSS) y se guarda
+// el nuevo orden. Lo mismo si el navegador corta el arrastre
+// (pointercancel).
+function soltarFicha(evento) {
+  if (!arrastre || evento.pointerId !== arrastre.puntero) {
+    return;
+  }
+  if (!arrastre.levantada) {
+    cancelarEspera();
+    return;
+  }
+
+  const ficha = arrastre.ficha;
+  arrastre = null;
+  finDelArrastre = Date.now();
+  listaHabitos.classList.remove("ordenando");
+  ficha.classList.remove("levantada");
+  ficha.style.transform = "";
+
+  // Se redibuja todo (la constancia, Prometheus…) cuando la ficha ya ha
+  // bajado
+  if (guardarOrden(ficha) || redibujarAlSoltar) {
+    redibujarAlSoltar = false;
+    setTimeout(actualizarTodo, 250);
+  }
+}
+
+document.addEventListener("pointerup", soltarFicha);
+document.addEventListener("pointercancel", soltarFicha);
+
+// Guarda el nuevo sitio de la ficha soltada: en la lista «habitos», ese
+// hábito pasa justo delante del que ahora tiene debajo (o detrás del de
+// encima, si ha quedado la última). Los demás no se mueven, tampoco los de
+// descanso ni los que están en pausa. Devuelve true si el orden ha cambiado.
+function guardarOrden(ficha) {
+  const buscar = function (otra) {
+    if (!otra) {
+      return undefined;
+    }
+    return habitos.find(function (habito) {
+      return habito.id === otra.dataset.id;
+    });
+  };
+  const habito = buscar(ficha);
+  if (!habito) {
+    return false;
+  }
+
+  const fichas = fichasMovibles();
+  const posicion = fichas.indexOf(ficha);
+  const debajo = buscar(fichas[posicion + 1]);
+  const encima = buscar(fichas[posicion - 1]);
+  const antes = habitos.indexOf(habito);
+
+  // Se saca de donde estaba y se pone en su sitio nuevo
+  habitos.splice(antes, 1);
+  if (debajo) {
+    habitos.splice(habitos.indexOf(debajo), 0, habito);
+  } else if (encima) {
+    habitos.splice(habitos.indexOf(encima) + 1, 0, habito);
+  } else {
+    habitos.splice(antes, 0, habito);
+  }
+
+  if (habitos.indexOf(habito) === antes) {
+    return false;
+  }
+  guardarHabitos();
+  return true;
+}
+
+// En el móvil, mientras la ficha va levantada, el dedo no desplaza la
+// página (para poder pararlo hace falta «passive: false»).
+listaHabitos.addEventListener(
+  "touchmove",
+  function (evento) {
+    if (arrastre && arrastre.levantada) {
+      evento.preventDefault();
+    }
+  },
+  { passive: false },
+);
+
+// Sin el menú que sale al dejar el dedo (o con el botón derecho) mientras
+// se cuenta el rato o se arrastra.
+listaHabitos.addEventListener("contextmenu", function (evento) {
+  if (arrastre) {
+    evento.preventDefault();
+  }
+});
+
+// El toque de soltar no cuenta: ni marca la casilla ni pulsa el lápiz. Se
+// para en la fase de captura (true), antes de que llegue a la ficha.
+listaHabitos.addEventListener(
+  "click",
+  function (evento) {
+    if (Date.now() - finDelArrastre < 400) {
+      evento.preventDefault();
+      evento.stopPropagation();
+    }
+  },
+  true,
+);
+
 // ==========================================================================
 // 6. HÁBITOS · VENTANA DEL HÁBITO
 // «+ Nuevo hábito» la abre vacía para crear uno; el lápiz de cada ficha, con
 // sus datos, para cambiar el nombre, el icono, los días, las veces, el
-// objetivo, el inicio o el comodín, o borrarlo. Cómo se cumple (casilla,
-// cantidad o templanza) solo se elige al crearlo.
+// objetivo, el inicio o el comodín, ponerlo en pausa o borrarlo. Cómo se
+// cumple (casilla, cantidad o templanza) solo se elige al crearlo.
 // ==========================================================================
 
 // Piezas de la ventana.
@@ -1320,6 +1742,7 @@ function abrirVentanaHabitoNuevo() {
   selectMedida.value = "casilla";
   document.getElementById("habito-nota").hidden = true;
   document.getElementById("habito-eliminar").hidden = true;
+  mostrarPausaVentana(null);
 
   campoNombre.value = "";
   crearSelectorIconos(cajaIcono, "icono-editar", "columna", function () {
@@ -1381,6 +1804,9 @@ function abrirVentanaHabito(habito) {
   // Comodín
   casillaComodin.checked = habito.comodin === true;
   mostrarCamposHabito();
+
+  // La pausa: la que tiene o los campos para ponerla
+  mostrarPausaVentana(habito);
 
   // Sin fallos de la vez anterior. showModal abre el <dialog> encima de todo
   // y oscurece el fondo
@@ -1519,7 +1945,8 @@ document
     const borrar = await preguntar(
       "¿Eliminar el hábito «" +
         habitoEditado.nombre +
-        "»? Se perderán su racha y sus días apuntados.",
+        "»? Se perderán su racha y sus días apuntados. Si solo quieres " +
+        "dejarlo un tiempo, mejor ponlo en pausa.",
       "Eliminar",
       "Cancelar",
     );
@@ -1530,6 +1957,129 @@ document
       ventanaHabito.close();
     }
   });
+
+// ---------- La pausa ----------
+// Al editar, abajo: «Pausar» con desde qué día (de entrada, hoy) y, si se
+// sabe, hasta cuál. Sin «hasta», sigue en pausa hasta que se reanude (así
+// sirve también para archivarlo sin perder su historia). Con una pausa
+// puesta, se ve cuál es y «Reanudar». Pausar y reanudar se guardan al
+// momento y cierran la ventana, como «Eliminar».
+const cajaPausa = document.getElementById("habito-pausa");
+const textoPausaVentana = document.getElementById("habito-pausa-estado");
+const botonReanudar = document.getElementById("habito-reanudar");
+const cajaPausar = document.getElementById("habito-pausar");
+const campoPausaDesde = document.getElementById("habito-pausa-desde");
+const campoPausaHasta = document.getElementById("habito-pausa-hasta");
+
+// El primer día desde el que se puede pausar: como mucho, hace 7 días (como
+// al corregir), nunca antes de empezar el hábito ni dentro de una pausa
+// anterior.
+function primerDiaPausable(habito) {
+  let primero = primerDiaCorregible();
+  if (inicioDe(habito) > primero) {
+    primero = inicioDe(habito);
+  }
+  (habito.pausas || []).forEach(function (pausa) {
+    if (pausa.hasta && pausa.hasta >= primero) {
+      const siguiente = fechaMas(new Date(pausa.hasta + "T00:00"), 1);
+      primero = siguiente.toLocaleDateString("en-CA");
+    }
+  });
+  return primero;
+}
+
+// Enseña la pausa en la ventana. Al crear (habito: null), nada. Con una
+// pausa de ahora o por venir: cuál es y «Reanudar» (o «Quitar la pausa»,
+// si aún no ha empezado). Si no, los campos para ponerla.
+function mostrarPausaVentana(habito) {
+  cajaPausa.hidden = habito === null;
+  if (habito === null) {
+    return;
+  }
+
+  const pausa = pausaPendiente(habito);
+  textoPausaVentana.hidden = !pausa;
+  botonReanudar.hidden = !pausa;
+  cajaPausar.hidden = Boolean(pausa);
+
+  if (pausa && pausa.desde > hoy) {
+    textoPausaVentana.textContent =
+      "En pausa a partir del " +
+      diaYMes(pausa.desde) +
+      ", " +
+      hastaCuando(pausa) +
+      ".";
+    botonReanudar.textContent = "Quitar la pausa";
+  } else if (pausa) {
+    let desde = "el " + diaYMes(pausa.desde);
+    if (pausa.desde === hoy) {
+      desde = "hoy";
+    }
+    textoPausaVentana.textContent =
+      "En pausa desde " + desde + ", " + hastaCuando(pausa) + ".";
+    botonReanudar.textContent = "Reanudar";
+  } else {
+    campoPausaDesde.min = primerDiaPausable(habito);
+    campoPausaDesde.value = hoy;
+    campoPausaHasta.min = campoPausaDesde.min;
+    campoPausaHasta.value = "";
+  }
+}
+
+// «Pausar»: comprueba las fechas, guarda la pausa y cierra la ventana.
+document.getElementById("boton-pausar").addEventListener("click", function () {
+  const habito = habitoEditado;
+  const desde = campoPausaDesde.value;
+  const hasta = campoPausaHasta.value;
+  const primero = primerDiaPausable(habito);
+
+  if (desde === "") {
+    errorHabito.textContent = "Elige desde qué día lo pausas.";
+    return;
+  }
+  if (desde < primero) {
+    errorHabito.textContent =
+      "La pausa puede empezar, como muy pronto, el " + diaYMes(primero) + ".";
+    return;
+  }
+  if (hasta !== "" && hasta < desde) {
+    errorHabito.textContent =
+      "El último día de la pausa no puede ser antes del primero.";
+    return;
+  }
+
+  const pausa = { desde: desde };
+  if (hasta !== "") {
+    pausa.hasta = hasta;
+  }
+  if (!habito.pausas) {
+    habito.pausas = [];
+  }
+  habito.pausas.push(pausa);
+  guardarHabitos();
+  actualizarTodo();
+  ventanaHabito.close();
+});
+
+// «Reanudar» (o «Quitar la pausa»): si la pausa aún no ha empezado o empezó
+// hoy, se quita entera; si empezó antes, acaba ayer (esos días siguen
+// siendo de pausa y no rompen la racha).
+botonReanudar.addEventListener("click", function () {
+  const habito = habitoEditado;
+  const pausa = pausaPendiente(habito);
+
+  if (pausa.desde >= hoy) {
+    habito.pausas.splice(habito.pausas.indexOf(pausa), 1);
+    if (habito.pausas.length === 0) {
+      delete habito.pausas;
+    }
+  } else {
+    pausa.hasta = fechaMas(new Date(), -1).toLocaleDateString("en-CA");
+  }
+  guardarHabitos();
+  actualizarTodo();
+  ventanaHabito.close();
+});
 
 // «Cancelar»: cierra sin guardar.
 document
@@ -1842,6 +2392,7 @@ function constancia(habito) {
 
 // Constancia de los de «unas veces por semana»: de las últimas 4 semanas
 // (esta incluida, si ya se llegó o ya no da tiempo), cuántas se cumplieron.
+// Una semana con algún día en pausa solo cuenta si se llegó.
 function constanciaSemanas(habito) {
   let cumplidos = 0;
   let posibles = 0;
@@ -1856,7 +2407,8 @@ function constanciaSemanas(habito) {
     if (domingo.toLocaleDateString("en-CA") >= inicio) {
       const cumplida = semanaCumplida(habito, lunes);
       const yaCuenta = i > 0 || cumplida || hoyYaFallado(habito);
-      if (yaCuenta) {
+      const conPausa = !cumplida && semanaConPausa(habito, lunes);
+      if (yaCuenta && !conPausa) {
         posibles++;
         if (cumplida) {
           cumplidos++;
@@ -1871,13 +2423,17 @@ function constanciaSemanas(habito) {
 }
 
 // Dibuja una fila por hábito: icono, nombre, barra y «26 de 30 días».
-// Si no hay hábitos, la sección se esconde.
+// Los que hoy están en pausa no salen. Si no queda ninguno, la sección se
+// esconde.
 function mostrarConstancia() {
   const lista = document.getElementById("lista-constancia");
   lista.innerHTML = "";
-  document.getElementById("seccion-constancia").hidden = habitos.length === 0;
+  const activos = habitos.filter(function (habito) {
+    return !pausaEn(habito, hoy);
+  });
+  document.getElementById("seccion-constancia").hidden = activos.length === 0;
 
-  habitos.forEach(function (habito) {
+  activos.forEach(function (habito) {
     const datos = constancia(habito);
 
     const fila = document.createElement("li");
@@ -4725,6 +5281,18 @@ function habitoEnNumeros(habito) {
     partes.push("en total: " + total);
   }
 
+  // En pausa: desde cuándo y hasta cuándo
+  const pausa = pausaEn(habito, hoy);
+  if (pausa) {
+    let texto = "en pausa desde el " + diaYMes(pausa.desde);
+    if (pausa.hasta) {
+      texto = texto + " hasta el " + diaYMes(pausa.hasta);
+    } else {
+      texto = texto + ", sin fecha de vuelta";
+    }
+    partes.unshift(texto);
+  }
+
   return (
     "- " +
     habito.nombre +
@@ -5389,7 +5957,8 @@ function rachaMasLarga() {
 
 // La mejor racha de los de «unas veces por semana», en semanas: recorre las
 // semanas desde la de su inicio. La de ahora suma si ya se ha llegado; si
-// aún no, no corta la racha (todavía hay tiempo).
+// aún no, no corta la racha (todavía hay tiempo). Tampoco la corta una
+// semana con algún día en pausa.
 function mejorRachaSemanas(habito) {
   let mejor = 0;
   let seguidas = 0;
@@ -5400,7 +5969,10 @@ function mejorRachaSemanas(habito) {
     if (semanaCumplida(habito, lunes)) {
       seguidas++;
       mejor = Math.max(mejor, seguidas);
-    } else if (lunes.toLocaleDateString("en-CA") !== esteLunes) {
+    } else if (
+      lunes.toLocaleDateString("en-CA") !== esteLunes &&
+      !semanaConPausa(habito, lunes)
+    ) {
       seguidas = 0;
     }
     lunes.setDate(lunes.getDate() + 7);
@@ -5410,14 +5982,19 @@ function mejorRachaSemanas(habito) {
 }
 
 // Cuántos días se ha cumplido un hábito desde su inicio hasta hoy (con las
-// reglas que tenía cada día). En templanza, los días sin recaer.
+// reglas que tenía cada día). En templanza, los días sin recaer. Los días
+// en pausa no cuentan.
 function totalCumplidos(habito) {
   let total = 0;
   const fecha = new Date(inicioDe(habito) + "T00:00");
 
   while (fecha.toLocaleDateString("en-CA") <= hoy) {
     const clave = fecha.toLocaleDateString("en-CA");
-    if (estaCumplido(reglasEn(habito, clave), registro[clave] || {})) {
+    const cumplido = estaCumplido(
+      reglasEn(habito, clave),
+      registro[clave] || {},
+    );
+    if (cumplido && !pausaEn(habito, clave)) {
       total++;
     }
     fecha.setDate(fecha.getDate() + 1);
@@ -6745,7 +7322,7 @@ function dibujarPeso(peso) {
 }
 
 // Cada disciplina: icono, nombre, constancia (número y barra) y, debajo,
-// racha, récord y total.
+// racha, récord y total (y, si está en pausa, hasta cuándo).
 function dibujarDisciplinas() {
   const lista = document.getElementById("lab-disciplinas");
   lista.innerHTML = "";
@@ -6769,13 +7346,17 @@ function dibujarDisciplinas() {
         total = "En total: 1 vez";
       }
     }
-    const cifras =
+    let cifras =
       "Racha: " +
       textoDuracion(datos.racha, datos.enSemanas) +
       " · Récord: " +
       textoDuracion(datos.record, datos.enSemanas) +
       " · " +
       total;
+    const pausa = pausaEn(habito, hoy);
+    if (pausa) {
+      cifras = "En pausa " + hastaCuando(pausa) + " · " + cifras;
+    }
 
     fila.append(
       crearIcono(iconoDe(habito)),

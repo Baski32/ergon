@@ -507,7 +507,8 @@ button.recordatorio {
    Encima, la barra del día («‹ Hoy ›»), para corregir los 7 días anteriores.
    Una ficha por hábito. Los de casilla llevan la casilla a la izquierda; los
    de cantidad, el campo a la derecha. El icono va justo antes del nombre y
-   el lápiz de editar, al final.
+   el lápiz de editar, al final. Dejando el dedo encima, la ficha se levanta
+   y se puede mover. Debajo, plegados, los que están «En pausa».
    ========================================================================== */
 
 /* La barra del día, encima de la lista: «‹ Hoy ›», con las flechas a los
@@ -791,6 +792,96 @@ button.recordatorio {
   padding: 16px;
   font-style: italic;
   color: var(--bronce);
+}
+
+/* Ordenar arrastrando. Las fichas se deslizan a su nuevo sitio
+   (transition) y, al dejar el dedo encima, el iPhone no saca su menú ni
+   selecciona el texto. Los campos sí (si no, en el iPhone no se podría
+   escribir en ellos) */
+.lista-habitos li[data-id] {
+  transition: transform 0.2s ease;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lista-habitos li input {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+/* La ficha levantada: un poco más grande (scale), con más sombra y encima
+   de las demás. Sigue al dedo sin retraso: solo se animan el tamaño y la
+   sombra, no el transform */
+.lista-habitos li.levantada {
+  position: relative;
+  z-index: 2;
+  scale: 1.03;
+  box-shadow: 0 10px 24px rgba(43, 37, 34, 0.22);
+  transition:
+    scale 0.15s ease,
+    box-shadow 0.15s ease;
+  cursor: grabbing;
+}
+
+/* Mientras se ordena, las demás tiemblan un poco, como las apps del
+   iPhone. Con «rotate» (y no transform) para no pisar el deslizamiento; las
+   pares, a destiempo */
+.lista-habitos.ordenando li[data-id]:not(.levantada):not(.descanso) {
+  animation: temblar 0.28s ease-in-out infinite alternate;
+}
+
+.lista-habitos.ordenando li[data-id]:nth-child(even) {
+  animation-delay: -0.14s;
+}
+
+@keyframes temblar {
+  from {
+    rotate: -0.4deg;
+  }
+  to {
+    rotate: 0.4deg;
+  }
+}
+
+/* Con «reducir movimiento», sin temblar */
+@media (prefers-reduced-motion: reduce) {
+  .lista-habitos.ordenando li[data-id]:not(.levantada):not(.descanso) {
+    animation: none;
+  }
+}
+
+/* «En pausa», plegado debajo de la lista: el título en bronce y cada
+   hábito en una fila sencilla y apagada (icono, nombre con hasta cuándo y
+   lápiz) */
+.en-pausa {
+  margin: 0 0 12px;
+}
+
+.en-pausa summary {
+  font-size: 0.95rem;
+  color: var(--bronce);
+  cursor: pointer;
+}
+
+.lista-en-pausa {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.lista-en-pausa li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 10px 16px;
+  border-bottom: 1px dashed var(--piedra);
+  opacity: 0.75;
+}
+
+.en-pausa-nombre {
+  flex: 1;
+  min-width: 0;
 }
 
 /* En móviles estrechos (como el iPhone SE), menos relleno, la racha puede ir
@@ -1256,6 +1347,66 @@ button.recordatorio {
   height: 20px;
   margin: 2px 0 0;
   accent-color: var(--oliva);
+}
+
+/* La pausa (al editar): una pieza debajo de otra. Con una puesta, el texto
+   y «Reanudar»; si no, las dos fechas en fila y «Pausar» debajo */
+.habito-pausa {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  margin: 6px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.habito-pausa[hidden],
+.habito-pausar[hidden] {
+  display: none;
+}
+
+.habito-pausa legend {
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: var(--bronce);
+}
+
+.habito-pausa-estado {
+  margin: 0;
+}
+
+.habito-pausar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 8px;
+  width: 100%;
+}
+
+/* Cada fecha con su nombre encima, a todo el ancho de su columna.
+   min-height: en el iPhone, una fecha vacía sale más baja que las demás
+   (border-box: el alto incluye el relleno y el borde) */
+.habito-pausar label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--bronce);
+}
+
+.habito-pausar input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* «Pausar», debajo de las fechas, a la izquierda */
+.habito-pausar button {
+  justify-self: start;
 }
 
 /* Campos de la meta: título, área, hábito y pasos */

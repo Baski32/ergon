@@ -18,6 +18,8 @@
 - **Perfil** opcional (nombre, edad, altura y peso con su historial).
 - **Corregir los 7 días anteriores**: con las flechas de encima de la lista (o tocando un día de la semana) se marca lo que se olvidó o se corrige lo que se marcó mal, y la racha, la semana y el mosaico se recalculan.
 - **Editar hábitos** sin perder la racha: las reglas antiguas se guardan con fecha y los días pasados se siguen juzgando con ellas.
+- **Pausar un hábito** (unas vacaciones, una lesión o uno que ya no haces): hasta una fecha o hasta reanudarlo. En pausa no sale en Hoy, no rompe la racha ni cuenta en la constancia, y se guarda plegado en «En pausa» sin perder su historia.
+- **Ordenar los hábitos arrastrando**, como las apps del iPhone: se deja el dedo sobre una ficha, se levanta y se lleva a su sitio.
 - **Constancia** de los últimos 30 días de cada hábito y **comodín** opcional: un día libre por semana que no rompe la racha.
 - **Templanza**: hábitos para dejar algo. Cuentan los días sin hacerlo, con la mejor racha y el total, para que una recaída no borre lo conseguido.
 - **Semana** con el símbolo y el color del dios de cada día (☽ ♂ ☿ ♃ ♀ ♄ ☉).
@@ -82,6 +84,7 @@ Sin cuenta, los datos se guardan solo en el navegador de cada dispositivo. Con c
 - [x] Recordatorios personalizables
 - [x] El sueño ya no se apunta a mano
 - [x] El sueño, los pasos y los entrenos desde el reloj (Intervals.icu)
+- [x] Pausar hábitos y ordenarlos arrastrando
 
 ## Sobre el proyecto
 

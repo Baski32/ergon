@@ -370,8 +370,16 @@
               <button id="dia-volver-hoy" type="button">Volver a hoy</button>
             </div>
 
-            <!-- Lista de hábitos: script.js crea una ficha por hábito -->
+            <!-- Lista de hábitos: script.js crea una ficha por hábito. Dejando
+                 el dedo sobre una, se levanta y se puede mover -->
             <ul id="lista-habitos" class="lista-habitos"></ul>
+
+            <!-- En pausa: los hábitos pausados, plegados (<details>). Cada
+                 uno con hasta cuándo y su lápiz. Si no hay, no sale -->
+            <details id="en-pausa" class="en-pausa" hidden>
+              <summary>En pausa (<span id="en-pausa-cuantos">0</span>)</summary>
+              <ul id="lista-en-pausa" class="lista-en-pausa"></ul>
+            </details>
 
             <!-- Hábito nuevo: abre la ventana del hábito, vacía -->
             <button id="boton-nuevo-habito" class="boton-nuevo" type="button">
@@ -912,6 +920,30 @@
           Los cambios cuentan desde hoy: los días pasados y la racha se quedan
           como estaban.
         </p>
+        <!-- Pausa (solo al editar): con una puesta, cuál es y «Reanudar»;
+             si no, desde y hasta (si se sabe) y «Pausar». Se guarda al
+             momento -->
+        <fieldset id="habito-pausa" class="habito-pausa" hidden>
+          <legend>Pausa</legend>
+          <p id="habito-pausa-estado" class="habito-pausa-estado"></p>
+          <button type="button" id="habito-reanudar" class="boton-secundario">
+            Reanudar
+          </button>
+          <div id="habito-pausar" class="habito-pausar">
+            <label>Desde <input type="date" id="habito-pausa-desde" /></label>
+            <label
+              >Hasta (si lo sabes) <input type="date" id="habito-pausa-hasta"
+            /></label>
+            <button type="button" id="boton-pausar" class="boton-secundario">
+              Pausar
+            </button>
+          </div>
+          <p class="ventana-nota">
+            En pausa no sale en Hoy y no rompe la racha. Sin «hasta», sigue en
+            pausa hasta que lo reanudes: sirve para archivarlo sin perder su
+            historia.
+          </p>
+        </fieldset>
         <!-- Aquí sale lo que falta («Elige al menos un día.»…) -->
         <p id="habito-error" class="ventana-error"></p>
         <div class="ventana-botones">
