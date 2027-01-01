@@ -62,11 +62,11 @@ const metas = JSON.parse(localStorage.getItem("ergon-metas")) || [];
 // opcional: lo que no se ha rellenado, no está.
 const perfil = JSON.parse(localStorage.getItem("ergon-perfil")) || {};
 
-// Rituales de cada día: { "2026-10-16": { sueno } }. sueno: "no" si se
-// pulsó «Hoy no» en la tarjeta del sueño. Los de antes del 1 ene 2027
-// llevan también intencion y examen (la intención del día y el diario de la
-// noche, que ya no están en la app): se conservan, como todo lo de abajo
-// que ya no se usa, para no perder nada (van en la copia y en la nube).
+// Rituales de cada día (ya no se usan: se conservan, como todo lo de abajo
+// que ya no se usa, para no perder nada; van en la copia y en la nube):
+// { "2026-10-16": { intencion, examen, sueno } }. intencion y examen: la
+// intención del día y el diario de la noche; sueno: "no" si se pulsó
+// «Hoy no» en la antigua tarjeta del sueño.
 const rituales = JSON.parse(localStorage.getItem("ergon-rituales")) || {};
 
 // Revisiones de cada semana, por el lunes de esa semana (ya no se hacen:
@@ -91,11 +91,11 @@ const ajustesConsejeros =
   JSON.parse(localStorage.getItem("ergon-consejeros")) || {};
 
 // El sueño de cada noche, por el día en que me levanté (bloque 22):
-// { "2026-10-16": { acostarse: "23:40", levantarse: "07:30",
-//   calidad: "bien", "regular" o "mal" } }. Las que llegan de la app Salud
-// (bloque 24) llevan también fuente: "salud" y dormido (los minutos
-// dormidos de verdad, si los midió un reloj, o null), y no traen calidad
-// hasta que digo cómo dormí.
+// { "2026-10-16": { acostarse: "23:40", levantarse: "07:30" } }. Llega
+// solo, de la app Salud (bloque 24), con fuente: "salud" y dormido (los
+// minutos dormidos de verdad, si los midió un reloj, o null). Las que
+// apunté a mano hasta el 1 ene 2027 llevan también calidad: "bien",
+// "regular" o "mal".
 const sueno = JSON.parse(localStorage.getItem("ergon-sueno")) || {};
 
 // Los entrenos, por su id (bloque 23):
@@ -134,12 +134,6 @@ function guardarMetas() {
 function guardarPerfil() {
   localStorage.setItem("ergon-perfil", JSON.stringify(perfil));
   apuntarCambio("ergon-perfil");
-}
-
-// Guarda los rituales. dia: el día que ha cambiado.
-function guardarRituales(dia) {
-  localStorage.setItem("ergon-rituales", JSON.stringify(rituales));
-  apuntarCambio("ritual:" + dia);
 }
 
 // Guarda los ajustes de los recordatorios.
@@ -1581,6 +1575,14 @@ function fechaLarga(clave) {
   });
 }
 
+// Un párrafo con su clase (para no repetir siempre las mismas tres líneas).
+function crearParrafo(texto, clase) {
+  const parrafo = document.createElement("p");
+  parrafo.classList.add(clase);
+  parrafo.textContent = texto;
+  return parrafo;
+}
+
 // Crea un botón con su clase y lo que hace al pulsarlo.
 function crearBoton(texto, clase, alPulsar) {
   const boton = document.createElement("button");
@@ -1593,10 +1595,10 @@ function crearBoton(texto, clase, alPulsar) {
 
 // ==========================================================================
 // 8. HOY · SUEÑO DE ANOCHE
-// Por la mañana, en Hoy, cómo he dormido: la tarjeta para apuntar la noche
-// (a mano o con lo que llega de Salud, bloque 24) o, si ya está, una línea
-// que la recuerda. (Hasta el 1 ene 2027 había también la intención del día
-// y el diario de la noche: ahora van en el diario de papel.)
+// Por la mañana, en Hoy, una línea con el sueño de anoche, si ya ha llegado
+// solo (de Salud, bloque 24; más adelante, del reloj). Desde el 1 ene 2027
+// ya no se apunta a mano, y la intención del día y el diario de la noche
+// van en el diario de papel.
 // ==========================================================================
 
 // La mañana empieza a las 4 y la noche, a las 20. De madrugada (antes de las
@@ -1610,8 +1612,8 @@ function esDeNoche() {
   return hora >= horaNoche || hora < horaManana;
 }
 
-// El día del que habla el ritual, como "2026-10-16": hoy o, de madrugada,
-// el día que se acaba de vivir.
+// El día de esta mañana, como "2026-10-16": hoy o, de madrugada, el día
+// que se acaba de vivir (la noche de anoche se guarda por este día).
 function diaDelRitual() {
   const fecha = new Date();
   if (fecha.getHours() < horaManana) {
@@ -1620,201 +1622,16 @@ function diaDelRitual() {
   return fecha.toLocaleDateString("en-CA");
 }
 
-// Un párrafo con su clase (para no repetir siempre las mismas tres líneas).
-function crearParrafo(texto, clase) {
-  const parrafo = document.createElement("p");
-  parrafo.classList.add(clase);
-  parrafo.textContent = texto;
-  return parrafo;
-}
-
-// Un campo de hora con su nombre delante («Me acosté [23:40]»).
-function campoHora(texto, nombre, valor) {
-  const etiqueta = document.createElement("label");
-  etiqueta.classList.add("ritual-hora");
-  const campo = document.createElement("input");
-  campo.type = "time";
-  campo.name = nombre;
-  campo.value = valor;
-  etiqueta.append(crearParrafo(texto, "ritual-hora-texto"), campo);
-  return etiqueta;
-}
-
-// La tarjeta del sueño (por la mañana, mientras no se haya apuntado la
-// noche): a qué hora me acosté y me levanté y, al tocar «Bien», «Regular»
-// o «Mal», se guarda. Las horas vienen puestas como la última noche
-// apuntada. horas: lo que ya había en los campos (para no perderlo si la
-// pantalla se vuelve a dibujar).
-function tarjetaSueno(ritual, dia, horas) {
-  const tarjeta = document.createElement("div");
-  tarjeta.classList.add("ritual", "ritual-sueno");
-
-  const habituales = horasHabituales();
-  const acostarse = campoHora(
-    "Me acosté",
-    "acostarse",
-    horas.acostarse || habituales.acostarse,
-  );
-  const levantarse = campoHora(
-    "Me levanté",
-    "levantarse",
-    horas.levantarse || habituales.levantarse,
-  );
-  const filaHoras = document.createElement("div");
-  filaHoras.classList.add("ritual-horas");
-  filaHoras.append(acostarse, levantarse);
-
-  const error = crearParrafo("", "ventana-error");
-
-  // Los tres botones de cómo dormí: cada uno guarda la noche
-  const botones = botonesCalidad(function (calidad) {
-    const noche = {
-      acostarse: acostarse.querySelector("input").value,
-      levantarse: levantarse.querySelector("input").value,
-      calidad: calidad,
-    };
-    const fallo = falloSueno(noche);
-    if (fallo) {
-      error.textContent = fallo;
-      return;
-    }
-    sueno[dia] = noche;
-    guardarSueno(dia);
-    actualizarTodo();
-  });
-
-  tarjeta.append(crearParrafo("Sueño de anoche", "ritual-titulo"), filaHoras);
-
-  // En el iPhone con el atajo (bloque 24): traer la noche de Salud en vez
-  // de escribir las horas
-  if (atajoSaludAqui()) {
-    tarjeta.append(enlaceAtajoSalud());
-  }
-
-  tarjeta.append(
-    crearParrafo("¿Qué tal has dormido?", "ritual-texto"),
-    botones,
-    error,
-    botonHoyNoSueno(ritual),
-  );
-  return tarjeta;
-}
-
-// Los botones Bien, Regular y Mal. alElegir recibe el id de la calidad
-// («bien», «regular» o «mal»).
-function botonesCalidad(alElegir) {
-  const botones = document.createElement("div");
-  botones.classList.add("ritual-calidad");
-  calidadesSueno.forEach(function (calidad) {
-    botones.append(
-      crearBoton(calidad.nombre, "ritual-calidad-boton", function () {
-        alElegir(calidad.id);
-      }),
-    );
-  });
-  return botones;
-}
-
-// «Hoy no»: la tarjeta del sueño no vuelve hoy (se apunta en el ritual del
-// día).
-function botonHoyNoSueno(ritual) {
-  return crearBoton("Hoy no", "ritual-hoy-no", function () {
-    ritual.sueno = "no";
-    guardarRitual(ritual);
-  });
-}
-
-// La tarjeta del sueño cuando la noche ya ha llegado de Salud (bloque 24)
-// pero falta decir cómo dormiste: las horas, ya puestas, y los tres
-// botones. «Cambiar las horas» abre su ventana.
-function tarjetaSuenoSalud(ritual, dia, noche) {
-  const tarjeta = document.createElement("div");
-  tarjeta.classList.add("ritual", "ritual-sueno", "ritual-sueno-salud");
-
-  let duracion =
-    textoHoras(minutosDormidos(noche.acostarse, noche.levantarse)) + " en cama";
-  if (typeof noche.dormido === "number") {
-    duracion = textoHoras(noche.dormido) + " dormido";
-  }
-
-  const botones = botonesCalidad(function (calidad) {
-    sueno[dia].calidad = calidad;
-    guardarSueno(dia);
-    actualizarTodo();
-  });
-
-  const acciones = document.createElement("div");
-  acciones.classList.add("ritual-acciones");
-  acciones.append(
-    crearBoton("Cambiar las horas", "ritual-hoy-no", function () {
-      abrirVentanaSueno(dia);
-    }),
-    botonHoyNoSueno(ritual),
-  );
-
-  tarjeta.append(
-    crearParrafo("Sueño de anoche", "ritual-titulo"),
-    crearParrafo(
-      "Desde Salud: de " +
-        noche.acostarse +
-        " a " +
-        noche.levantarse +
-        " (" +
-        duracion +
-        ").",
-      "ritual-texto",
-    ),
-    crearParrafo("¿Qué tal has dormido?", "ritual-texto"),
-    botones,
-    acciones,
-  );
-  return tarjeta;
-}
-
-// Guarda el ritual del día (en él se apunta el «Hoy no» de la tarjeta del
-// sueño) y vuelve a dibujar la tarjeta.
-function guardarRitual(ritual) {
-  rituales[diaDelRitual()] = ritual;
-  guardarRituales(diaDelRitual());
-  mostrarRituales();
-}
-
-// Lo que hay escrito en un campo de la caja de los rituales ("" si no está).
-function valorEnRituales(caja, selector) {
-  const campo = caja.querySelector(selector);
-  if (campo) {
-    return campo.value;
-  }
-  return "";
-}
-
-// Dibuja el sueño de anoche (solo por la mañana): la tarjeta para apuntarlo
-// o, si ya está, la línea que lo recuerda.
-function mostrarRituales() {
+// Dibuja el sueño de anoche (solo por la mañana y si ya ha llegado): una
+// línea que lo recuerda. Al tocarla se abre la noche (bloque 22), por si
+// hay que borrarla porque se midió mal.
+function mostrarSuenoDeAnoche() {
   const caja = document.getElementById("ritual");
-
-  // Las horas que se estaban escribiendo (al marcar un hábito, todo se
-  // vuelve a dibujar y se perderían)
-  const horas = {
-    acostarse: valorEnRituales(caja, '.ritual-sueno [name="acostarse"]'),
-    levantarse: valorEnRituales(caja, '.ritual-sueno [name="levantarse"]'),
-  };
-
   caja.innerHTML = "";
   const dia = diaDelRitual();
-  const ritual = rituales[dia] || {};
-
-  if (esDeNoche()) {
-    caja.hidden = true;
-    return;
-  }
-
-  // El sueño de anoche: si ya está (y se ha dicho cómo dormí), como
-  // recordatorio (al tocarlo se abre su ventana para cambiarlo); si ha
-  // llegado de Salud sin decir cómo dormí, la tarjeta para decirlo; si no
-  // está, la tarjeta para apuntarla (salvo «Hoy no»)
   const noche = sueno[dia];
-  if (noche && (noche.calidad || ritual.sueno === "no")) {
+
+  if (!esDeNoche() && noche) {
     const linea = crearBoton(
       "Anoche: " + textoNoche(noche) + ".",
       "recordatorio",
@@ -1822,12 +1639,8 @@ function mostrarRituales() {
         abrirVentanaSueno(dia);
       },
     );
-    linea.title = "Cambiar el sueño de anoche";
+    linea.title = "Ver el sueño de anoche";
     caja.append(linea);
-  } else if (noche) {
-    caja.append(tarjetaSuenoSalud(ritual, dia, noche));
-  } else if (ritual.sueno !== "no") {
-    caja.append(tarjetaSueno(ritual, dia, horas));
   }
 
   caja.hidden = caja.children.length === 0;
@@ -4015,13 +3828,16 @@ document
 //   tabla «suscripciones» de la nube.
 // - Los ajustes (cuáles y a qué hora) son un dato más, «ergon-recordatorios»,
 //   y se sincronizan: son los mismos en todos los dispositivos.
+// - Hay uno fijo, el de los hábitos sin marcar, y los míos (desde el 1 ene
+//   2027): los creo yo, con su texto, su hora y sus días («propios»).
 // - Cada 5 minutos, el servidor mira si toca alguno y si hace falta (p. ej.,
 //   si quedan hábitos sin marcar) y lo envía. sw.js lo enseña.
 // ==========================================================================
 
-// Los recordatorios, en el orden en que se ven: su nombre en los ajustes,
-// su título, cuándo avisa y la hora de siempre. Desde el 1 ene 2027 solo
-// queda el de los hábitos sin marcar.
+// Los recordatorios fijos, en el orden en que se ven: su nombre en los
+// ajustes, su título, cuándo avisa y la hora de siempre. Desde el 1 ene
+// 2027 solo queda el de los hábitos sin marcar (los demás los creo yo: ver
+// «Mis recordatorios», más abajo).
 const tiposRecordatorio = [
   {
     tipo: "habitos",
@@ -4329,9 +4145,9 @@ function crearFilaRecordatorio(tipo) {
   return fila;
 }
 
-// Pone al día las cuatro filas. Se crean la primera vez; después solo se
-// cambian sus valores (si se volvieran a crear al sincronizar mientras se
-// elige una hora, el selector se cerraría).
+// Pone al día la fila del recordatorio fijo. Se crea la primera vez;
+// después solo se cambian sus valores (si se volviera a crear al
+// sincronizar mientras se elige una hora, el selector se cerraría).
 function dibujarListaRecordatorios() {
   const caja = document.getElementById("lista-recordatorios");
   if (caja.children.length === 0) {
@@ -4358,8 +4174,246 @@ function dibujarListaRecordatorios() {
   });
 }
 
+// ---------- Mis recordatorios ----------
+// Los que creo yo, en recordatorios.propios: una lista de { id, texto,
+// hora, dias (los números de getDay(): 0 = domingo), activo }. El servidor
+// los envía los días elegidos, a su hora, sin mirar nada más.
+
+// Mis recordatorios (una lista vacía si aún no hay ninguno).
+function recordatoriosPropios() {
+  if (Array.isArray(recordatorios.propios)) {
+    return recordatorios.propios;
+  }
+  return [];
+}
+
+// Uno de mis recordatorios por su id (o undefined si ya no está: p. ej.,
+// se ha borrado en otro dispositivo).
+function propioPorId(id) {
+  return recordatoriosPropios().find(function (propio) {
+    return propio.id === id;
+  });
+}
+
+// Los días de un recordatorio en palabras: «Todos los días», «De lunes a
+// viernes», «Los fines de semana» o «Los lunes, miércoles y viernes».
+function diasEnTexto(dias) {
+  // Ordenados empezando por el lunes
+  const ordenados = dias.slice().sort(function (a, b) {
+    return ((a + 6) % 7) - ((b + 6) % 7);
+  });
+  const lista = ordenados.join(",");
+  if (ordenados.length === 7) {
+    return "Todos los días";
+  }
+  if (lista === "1,2,3,4,5") {
+    return "De lunes a viernes";
+  }
+  if (lista === "6,0") {
+    return "Los fines de semana";
+  }
+  const nombres = ordenados.map(function (dia) {
+    return diasEnPlural[dia];
+  });
+  return "Los " + enFrase(nombres);
+}
+
+// Guarda mis recordatorios (con los ajustes completos y la zona horaria de
+// aquí, como los demás) y vuelve a dibujar su lista.
+function guardarPropios() {
+  completarRecordatorios();
+  guardarRecordatorios();
+  dibujarListaPropios();
+}
+
+// Una fila de mis recordatorios: la casilla (encendido o apagado) con el
+// texto y cuándo avisa y, a la derecha, el lápiz para cambiarlo.
+function crearFilaPropio(propio) {
+  const fila = document.createElement("div");
+  fila.classList.add("recordatorio-fila", "recordatorio-propio");
+
+  const casilla = document.createElement("input");
+  casilla.type = "checkbox";
+  casilla.checked = propio.activo !== false;
+  casilla.addEventListener("change", function () {
+    const actual = propioPorId(propio.id);
+    if (actual) {
+      actual.activo = casilla.checked;
+      guardarPropios();
+    }
+  });
+
+  const nombre = document.createElement("span");
+  nombre.classList.add("recordatorio-nombre");
+  nombre.textContent = propio.texto;
+  const cuando = document.createElement("span");
+  cuando.classList.add("recordatorio-cuando");
+  cuando.textContent =
+    diasEnTexto(propio.dias) + ", a las " + propio.hora + ".";
+  const textos = document.createElement("span");
+  textos.append(nombre, cuando);
+
+  // La etiqueta envuelve la casilla y los textos: tocar el texto también
+  // la marca
+  const etiqueta = document.createElement("label");
+  etiqueta.append(casilla, textos);
+
+  const editar = document.createElement("button");
+  editar.type = "button";
+  editar.classList.add("boton-editar");
+  editar.title = "Cambiar recordatorio";
+  editar.setAttribute("aria-label", "Cambiar «" + propio.texto + "»");
+  editar.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#editar"></use></svg>';
+  editar.addEventListener("click", function () {
+    abrirVentanaRecordatorio(propio.id);
+  });
+
+  fila.append(etiqueta, editar);
+  return fila;
+}
+
+// Dibuja mis recordatorios, por hora (el más temprano, arriba), o el texto
+// de cuando aún no hay ninguno.
+function dibujarListaPropios() {
+  const caja = document.getElementById("lista-propios");
+  caja.innerHTML = "";
+  const propios = recordatoriosPropios()
+    .slice()
+    .sort(function (a, b) {
+      return a.hora.localeCompare(b.hora);
+    });
+  propios.forEach(function (propio) {
+    caja.append(crearFilaPropio(propio));
+  });
+  document.getElementById("propios-vacio").hidden = propios.length > 0;
+}
+
+// Piezas de la ventana del recordatorio.
+const ventanaRecordatorio = document.getElementById("ventana-recordatorio");
+const formRecordatorio = document.getElementById("form-recordatorio");
+const campoTextoRecordatorio = document.getElementById("recordatorio-texto");
+const campoHoraRecordatorio = document.getElementById("recordatorio-hora");
+const cajaDiasRecordatorio = document.getElementById("recordatorio-dias");
+const errorRecordatorio = document.getElementById("recordatorio-error");
+const botonEliminarRecordatorio = document.getElementById(
+  "recordatorio-eliminar",
+);
+
+// El id del recordatorio que se está cambiando (null si es uno nuevo). Se
+// guarda el id y no el recordatorio: si mientras tanto llega otra versión
+// de la nube, se cambia la nueva.
+let propioEditadoId = null;
+
+// Abre la ventana: vacía para uno nuevo (a las 9:00, todos los días) o con
+// los datos del recordatorio de ese id.
+function abrirVentanaRecordatorio(id) {
+  const propio = id ? propioPorId(id) : undefined;
+  propioEditadoId = propio ? propio.id : null;
+
+  let titulo = "Nuevo recordatorio";
+  if (propio) {
+    titulo = "Cambiar recordatorio";
+  }
+  document.getElementById("recordatorio-titulo").textContent = titulo;
+
+  campoTextoRecordatorio.value = propio ? propio.texto : "";
+  campoHoraRecordatorio.value = propio ? propio.hora : "09:00";
+  const dias = propio ? propio.dias : [0, 1, 2, 3, 4, 5, 6];
+  cajaDiasRecordatorio.querySelectorAll("input").forEach(function (casilla) {
+    casilla.checked = dias.includes(Number(casilla.value));
+  });
+  botonEliminarRecordatorio.hidden = !propio;
+  errorRecordatorio.textContent = "";
+  ventanaRecordatorio.showModal();
+}
+
+// «+ Nuevo recordatorio» (dentro de una función: así no recibe el evento
+// del clic como si fuera el id que abrir).
+document
+  .getElementById("boton-nuevo-recordatorio")
+  .addEventListener("click", function () {
+    abrirVentanaRecordatorio();
+  });
+
+// «Guardar»: comprueba lo escrito y guarda el recordatorio (nuevo o
+// cambiado).
+formRecordatorio.addEventListener("submit", function (evento) {
+  evento.preventDefault();
+  const texto = campoTextoRecordatorio.value.trim();
+  const hora = campoHoraRecordatorio.value;
+  const dias = Array.from(
+    cajaDiasRecordatorio.querySelectorAll("input:checked"),
+  ).map(function (casilla) {
+    return Number(casilla.value);
+  });
+
+  if (texto === "") {
+    errorRecordatorio.textContent = "Escribe qué quieres que te recuerde.";
+    return;
+  }
+  if (hora === "") {
+    errorRecordatorio.textContent = "Elige a qué hora.";
+    return;
+  }
+  if (dias.length === 0) {
+    errorRecordatorio.textContent = "Elige al menos un día.";
+    return;
+  }
+
+  const propio = propioEditadoId ? propioPorId(propioEditadoId) : undefined;
+  if (propio) {
+    propio.texto = texto;
+    propio.hora = hora;
+    propio.dias = dias;
+  } else {
+    // Uno nuevo (o uno que se estaba cambiando pero se ha borrado en otro
+    // dispositivo: vuelve con su id)
+    recordatorios.propios = recordatoriosPropios().concat({
+      id: propioEditadoId || "r" + Date.now(),
+      texto: texto,
+      hora: hora,
+      dias: dias,
+      activo: true,
+    });
+  }
+
+  ventanaRecordatorio.close();
+  guardarPropios();
+});
+
+// «Eliminar»: pregunta antes y lo quita.
+botonEliminarRecordatorio.addEventListener("click", async function () {
+  const propio = propioPorId(propioEditadoId);
+  if (!propio) {
+    ventanaRecordatorio.close();
+    return;
+  }
+  const seguro = await preguntar(
+    "¿Eliminar el recordatorio «" + propio.texto + "»?",
+    "Eliminar",
+    "Cancelar",
+  );
+  if (!seguro) {
+    return;
+  }
+  recordatorios.propios = recordatoriosPropios().filter(function (otro) {
+    return otro.id !== propio.id;
+  });
+  ventanaRecordatorio.close();
+  guardarPropios();
+});
+
+document
+  .getElementById("recordatorio-cancelar")
+  .addEventListener("click", function () {
+    ventanaRecordatorio.close();
+  });
+
+cerrarAlTocarFuera(ventanaRecordatorio);
+
 // Dibuja la sección Recordatorios (en Archivo), solo con la cuenta abierta:
-// la lista, la nota si aquí no se puede (iPhone sin instalar, permiso
+// el fijo y los míos, la nota si aquí no se puede (iPhone sin instalar, permiso
 // bloqueado), cómo está este dispositivo y sus botones.
 function mostrarRecordatorios() {
   const seccion = document.getElementById("seccion-recordatorios");
@@ -4400,6 +4454,7 @@ function mostrarRecordatorios() {
   document.getElementById("avisos-estado").textContent = estado;
 
   dibujarListaRecordatorios();
+  dibujarListaPropios();
 }
 
 // Los botones de la sección.
@@ -5823,8 +5878,9 @@ function conectarDato(elemento, texto) {
 // Al bajar por la pantalla, el cuadrito se quedaría flotando: se esconde.
 window.addEventListener("scroll", esconderDato, { passive: true });
 
-// Rellena una tabla: una fila de títulos y una fila por dato. Todo con
-// textContent (como texto, nunca como HTML).
+// Rellena una tabla: una fila de títulos y una fila por dato. Los textos,
+// con textContent (como texto, nunca como HTML); un botón (un elemento), tal
+// cual.
 function rellenarTabla(tabla, titulos, filas) {
   tabla.innerHTML = "";
 
@@ -5839,7 +5895,12 @@ function rellenarTabla(tabla, titulos, filas) {
   filas.forEach(function (fila) {
     const linea = cuerpo.insertRow();
     fila.forEach(function (dato) {
-      linea.insertCell().textContent = dato;
+      const celda = linea.insertCell();
+      if (dato instanceof Element) {
+        celda.append(dato);
+      } else {
+        celda.textContent = dato;
+      }
     });
   });
 }
@@ -6248,7 +6309,7 @@ function dibujarSueno(datosSueno) {
 
   if (noches.length === 0) {
     resumen.textContent =
-      "Aún no has apuntado ninguna noche. Apúntala con «+ Sueño» o por la mañana, en Hoy.";
+      "Aún no ha llegado ninguna noche. El sueño ya no se apunta a mano: llega solo.";
     contenedor.innerHTML = "";
     tabla.innerHTML = "";
     return;
@@ -6298,20 +6359,26 @@ function dibujarSueno(datosSueno) {
     ],
   );
 
+  // La tabla, con «Ver» en cada noche: abre su ventana (para borrarla si
+  // se midió mal)
   rellenarTabla(
     tabla,
-    ["Noche", "Me acosté", "Me levanté", "Horas", "Cómo"],
+    ["Noche", "Me acosté", "Me levanté", "Horas", ""],
     noches
       .filter(function (noche) {
         return noche.noche !== null;
       })
       .map(function (noche) {
+        const ver = crearBoton("Ver", "lab-tabla-boton", function () {
+          abrirVentanaSueno(noche.dia);
+        });
+        ver.setAttribute("aria-label", "Ver la " + nombreNoche(noche.dia));
         return [
           "al " + fechaCorta(noche.dia),
           noche.noche.acostarse,
           noche.noche.levantarse,
           textoHoras(noche.minutos),
-          noche.noche.calidad || "—",
+          ver,
         ];
       }),
   );
@@ -6761,15 +6828,10 @@ function mostrarPrometheus() {
   senales = senalesDe(datos);
 }
 
-// Los botones de apuntar, arriba del laboratorio: el sueño (bloque 22), un
-// entreno (bloque 23) y el peso (en la ventana del perfil, bloque 14).
-// (Los dos primeros, dentro de una función: así no reciben el evento del
-// clic como si fuera el día o el entreno que abrir.)
-document
-  .getElementById("boton-apuntar-sueno")
-  .addEventListener("click", function () {
-    abrirVentanaSueno();
-  });
+// Los botones de apuntar, arriba del laboratorio: un entreno (bloque 23)
+// y el peso (en la ventana del perfil, bloque 14). (El del entreno, dentro
+// de una función: así no recibe el evento del clic como si fuera el
+// entreno que abrir.)
 document
   .getElementById("boton-apuntar-entreno")
   .addEventListener("click", function () {
@@ -6788,19 +6850,13 @@ document
   });
 
 // ==========================================================================
-// 22. PROMETHEUS · APUNTAR EL SUEÑO
+// 22. PROMETHEUS · EL SUEÑO DE CADA NOCHE
 // Cada noche se guarda por el día en que me levanté: a qué hora me acosté,
-// a qué hora me levanté y cómo dormí. Se apunta en la tarjeta de la mañana
-// (bloque 8) o en su ventana («+ Sueño» en Prometheus, o al tocar lo de
-// anoche en Hoy), que sirve también para cambiarla o borrarla.
+// a qué hora me levanté y, si lo midió un reloj, lo dormido de verdad. Ya
+// no se apunta a mano (desde el 1 ene 2027): llega sola. Su ventana (al
+// tocar lo de anoche en Hoy, o «Ver» en los datos del sueño de Prometheus)
+// la enseña y deja borrarla si se midió mal.
 // ==========================================================================
-
-// Cómo se puede dormir: su id (lo que se guarda) y su nombre.
-const calidadesSueno = [
-  { id: "bien", nombre: "Bien" },
-  { id: "regular", nombre: "Regular" },
-  { id: "mal", nombre: "Mal" },
-];
 
 // Minutos dormidos entre dos horas ("23:40" y "07:30"). Si la de levantarse
 // es más temprana que la de acostarse, entre medias pasó la medianoche: se
@@ -6849,8 +6905,8 @@ function textoHorasCorto(minutos) {
   return horas + " h " + String(resto).padStart(2, "0");
 }
 
-// Una noche en una frase: «7 h 50 min, dormiste bien» (o solo «7 h 50
-// min» si aún no has dicho cómo dormiste: las que llegan de Salud).
+// Una noche en una frase: «7 h 50 min» (o «7 h 50 min, dormiste bien» en
+// las que apunté a mano, con cómo dormí).
 function textoNoche(noche) {
   const horas = textoHoras(minutosDeNoche(noche));
   if (!noche.calidad) {
@@ -6906,158 +6962,69 @@ function nombreNoche(dia) {
   );
 }
 
-// Las horas de siempre: las de la última noche apuntada o, si no hay
-// ninguna, las 23:30 y las 7:30.
-function horasHabituales() {
-  const dias = Object.keys(sueno).sort();
-  if (dias.length === 0) {
-    return { acostarse: "23:30", levantarse: "07:30" };
-  }
-  const ultima = sueno[dias[dias.length - 1]];
-  return { acostarse: ultima.acostarse, levantarse: ultima.levantarse };
-}
-
-// Qué le falta a una noche para poder guardarla ("" si está bien).
-function falloSueno(noche) {
-  if (!noche.acostarse || !noche.levantarse) {
-    return "Pon a qué hora te acostaste y te levantaste.";
-  }
-  if (!noche.calidad) {
-    return "Elige cómo dormiste.";
-  }
-  if (minutosDormidos(noche.acostarse, noche.levantarse) > 16 * 60) {
-    return "Revisa las horas: salen más de 16 horas de sueño.";
-  }
-  return "";
-}
-
-// Piezas de la ventana del sueño.
+// Piezas de la ventana de una noche.
 const ventanaSueno = document.getElementById("ventana-sueno");
-const formSueno = document.getElementById("form-sueno");
-const campoSuenoDia = document.getElementById("sueno-dia");
-const campoAcostarse = document.getElementById("sueno-acostarse");
-const campoLevantarse = document.getElementById("sueno-levantarse");
-const textoSuenoDuracion = document.getElementById("sueno-duracion");
-const errorSueno = document.getElementById("sueno-error");
-const botonBorrarSueno = document.getElementById("sueno-eliminar");
+const tituloSueno = document.getElementById("sueno-titulo");
+const detalleSueno = document.getElementById("sueno-detalle");
 
-// La calidad elegida en la ventana ("" si ninguna).
-function calidadElegida() {
-  const marcada = formSueno.querySelector('[name="sueno-calidad"]:checked');
-  if (marcada) {
-    return marcada.value;
-  }
-  return "";
-}
+// El día (en que me levanté) de la noche que enseña la ventana.
+let diaSuenoAbierto = "";
 
-// Debajo de las horas, cuánto salen: «Dormiste 7 h 50 min.»
-function mostrarDuracionSueno() {
-  if (campoAcostarse.value && campoLevantarse.value) {
-    textoSuenoDuracion.textContent =
-      "Dormiste " +
-      textoHoras(minutosDormidos(campoAcostarse.value, campoLevantarse.value)) +
-      ".";
-  } else {
-    textoSuenoDuracion.textContent = "";
-  }
-}
-
-// Pone en la ventana la noche de un día: la apuntada o, si aún no lo está,
-// las horas de siempre y sin calidad. «Borrar» solo sale si ya existe.
-function rellenarVentanaSueno(dia) {
-  const noche = sueno[dia];
-  const horas = noche || horasHabituales();
-
-  campoSuenoDia.value = dia;
-  campoAcostarse.value = horas.acostarse;
-  campoLevantarse.value = horas.levantarse;
-  formSueno
-    .querySelectorAll('[name="sueno-calidad"]')
-    .forEach(function (opcion) {
-      opcion.checked = Boolean(noche) && opcion.value === noche.calidad;
-    });
-  botonBorrarSueno.hidden = !noche;
-  errorSueno.textContent = "";
-  mostrarDuracionSueno();
-}
-
-// Abre la ventana con la noche de un día (si no se dice cuál, la de esta
-// mañana: el día del ritual, que de madrugada aún es el anterior).
+// Abre la ventana con la noche de un día: sus horas, lo dormido (si lo
+// midió un reloj), cómo dormí (en las apuntadas a mano) y de dónde llegó.
 function abrirVentanaSueno(dia) {
-  campoSuenoDia.max = hoy;
-  rellenarVentanaSueno(dia || diaDelRitual());
+  const noche = sueno[dia];
+  if (!noche) {
+    return;
+  }
+  diaSuenoAbierto = dia;
+  tituloSueno.textContent = conMayuscula(nombreNoche(dia));
+
+  const lineas = [
+    "De " +
+      noche.acostarse +
+      " a " +
+      noche.levantarse +
+      ": " +
+      textoHoras(minutosDormidos(noche.acostarse, noche.levantarse)) +
+      " en cama.",
+  ];
+  if (typeof noche.dormido === "number") {
+    lineas.push("Dormido de verdad: " + textoHoras(noche.dormido) + ".");
+  }
+  if (noche.calidad) {
+    lineas.push("Dormiste " + noche.calidad + ".");
+  }
+  if (noche.fuente === "salud") {
+    lineas.push("Llegó de Salud.");
+  } else {
+    lineas.push("La apuntaste a mano.");
+  }
+
+  detalleSueno.innerHTML = "";
+  lineas.forEach(function (linea) {
+    detalleSueno.append(crearParrafo(linea, "sueno-linea"));
+  });
   ventanaSueno.showModal();
 }
 
-// Al cambiar el día se carga esa noche; al cambiar una hora, la duración.
-campoSuenoDia.addEventListener("change", function () {
-  if (campoSuenoDia.value) {
-    rellenarVentanaSueno(campoSuenoDia.value);
-  }
-});
-campoAcostarse.addEventListener("input", mostrarDuracionSueno);
-campoLevantarse.addEventListener("input", mostrarDuracionSueno);
-
-// «Guardar»: comprueba la noche, la guarda y vuelve a dibujar todo.
-formSueno.addEventListener("submit", function (evento) {
-  evento.preventDefault();
-  const dia = campoSuenoDia.value;
-  if (!dia || dia > hoy) {
-    errorSueno.textContent = "Elige el día en que te levantaste (hoy o antes).";
-    return;
-  }
-
-  const noche = {
-    acostarse: campoAcostarse.value,
-    levantarse: campoLevantarse.value,
-    calidad: calidadElegida(),
-  };
-  const fallo = falloSueno(noche);
-  if (fallo) {
-    errorSueno.textContent = fallo;
-    return;
-  }
-
-  // Si la noche llegó de Salud y no se han tocado las horas, sigue siendo
-  // de Salud (con sus minutos dormidos); si se cambian, pasa a ser tuya
-  const antes = sueno[dia];
-  if (
-    antes &&
-    antes.fuente === "salud" &&
-    antes.acostarse === noche.acostarse &&
-    antes.levantarse === noche.levantarse
-  ) {
-    noche.dormido = antes.dormido;
-    noche.fuente = "salud";
-  }
-
-  sueno[dia] = noche;
-  guardarSueno(dia);
-  ventanaSueno.close();
-  actualizarTodo();
-});
-
-// «Borrar»: pregunta antes y borra esa noche.
-botonBorrarSueno.addEventListener("click", async function () {
-  const dia = campoSuenoDia.value;
-  const borrar = await preguntar(
-    "¿Borrar el sueño de la " + nombreNoche(dia) + "?",
-    "Borrar",
-    "Cancelar",
-  );
-  if (!borrar) {
-    return;
-  }
-  delete sueno[dia];
-  guardarSueno(dia);
-  ventanaSueno.close();
-  actualizarTodo();
-});
-
+// «Borrar esta noche»: pregunta antes y la borra (también en la nube).
 document
-  .getElementById("sueno-cancelar")
-  .addEventListener("click", function () {
+  .getElementById("sueno-eliminar")
+  .addEventListener("click", async function () {
+    const dia = diaSuenoAbierto;
+    const borrar = await preguntar(
+      "¿Borrar el sueño de la " + nombreNoche(dia) + "?",
+      "Borrar",
+      "Cancelar",
+    );
+    if (!borrar) {
+      return;
+    }
+    delete sueno[dia];
+    guardarSueno(dia);
     ventanaSueno.close();
+    actualizarTodo();
   });
 
 cerrarAlTocarFuera(ventanaSueno);
@@ -7579,15 +7546,11 @@ document
 // atajo de la app Atajos sí: lee el «Análisis del sueño» de los últimos
 // días y lo manda a la función «salud» de Supabase con un código tuyo. La
 // función saca de ahí cada noche y la guarda como si la hubieras apuntado
-// («sueno:<día>», con fuente: "salud"); Ergon la baja al volver a él, y
-// por la mañana solo queda decir cómo dormiste (bloque 8). En Archivo
-// están el código y los pasos para crear el atajo; en la tarjeta del
-// sueño, el botón «Traer de Salud» (en el iPhone que tiene el atajo).
+// («sueno:<día>», con fuente: "salud"); Ergon la baja al volver a él y la
+// enseña en Hoy (bloque 8) y en Prometheus. En Archivo están el código y
+// los pasos para crear el atajo. (Con el reloj Suunto, que no pasa el
+// sueño a Salud, esto se cambiará por Intervals.icu.)
 // ==========================================================================
-
-// El nombre del atajo en la app Atajos: tiene que llamarse así para que el
-// botón lo encuentre.
-const nombreAtajoSalud = "Ergon Salud";
 
 // Cómo está el código, según la función: { codigo, creada, ultima } (null
 // mientras no se sabe); el código recién creado (solo se enseña ahora:
@@ -7595,24 +7558,6 @@ const nombreAtajoSalud = "Ergon Salud";
 let estadoSalud = null;
 let codigoSaludNuevo = "";
 let errorSalud = "";
-
-// ¿Tiene este dispositivo el atajo? (la casilla de Archivo; es de cada
-// dispositivo: no va a la nube ni a la copia)
-function atajoSaludAqui() {
-  return localStorage.getItem("ergon-atajo-salud") === "si";
-}
-
-// El botón «Traer de Salud» de la tarjeta del sueño: un enlace que abre el
-// atajo en la app Atajos (las direcciones «shortcuts://» las abre Atajos).
-// Al volver a Ergon, la noche ya está: se baja de la nube al volver.
-function enlaceAtajoSalud() {
-  const enlace = document.createElement("a");
-  enlace.classList.add("ritual-salud");
-  enlace.href =
-    "shortcuts://run-shortcut?name=" + encodeURIComponent(nombreAtajoSalud);
-  enlace.textContent = "Traer de Salud";
-  return enlace;
-}
 
 // Cuándo pasó algo, para leer: «hoy a las 09:02», «ayer a las 22:15» o
 // «16 oct a las 08:00».
@@ -7674,7 +7619,6 @@ function mostrarSalud() {
 
   document.getElementById("salud-codigo-caja").hidden = codigoSaludNuevo === "";
   document.getElementById("salud-codigo").textContent = codigoSaludNuevo;
-  document.getElementById("salud-aqui").checked = atajoSaludAqui();
 }
 
 // Pregunta a la función cómo está el código (al abrir la app, después de
@@ -7693,7 +7637,7 @@ async function revisarSalud() {
 }
 
 // «Crear mi código» (o «Cambiar el código», preguntando antes: el de antes
-// deja de valer). En un iPhone, se marca también la casilla del atajo.
+// deja de valer).
 async function crearCodigoSalud() {
   if (estadoSalud && estadoSalud.codigo) {
     const seguro = await preguntar(
@@ -7713,14 +7657,10 @@ async function crearCodigoSalud() {
     });
     codigoSaludNuevo = respuesta.codigo;
     estadoSalud = respuesta.estado;
-    if (esIphone()) {
-      localStorage.setItem("ergon-atajo-salud", "si");
-    }
   } catch (error) {
     errorSalud = textoErrorFuncion(error);
   }
   mostrarSalud();
-  mostrarRituales();
 }
 
 document
@@ -7742,17 +7682,6 @@ document.querySelectorAll(".salud-copiar").forEach(function (boton) {
       boton.textContent = "Copiar";
     }, 1500);
   });
-});
-
-// La casilla «Este iPhone tiene el atajo»: enseña o quita «Traer de Salud»
-// en la tarjeta del sueño.
-document.getElementById("salud-aqui").addEventListener("change", function () {
-  if (document.getElementById("salud-aqui").checked) {
-    localStorage.setItem("ergon-atajo-salud", "si");
-  } else {
-    localStorage.removeItem("ergon-atajo-salud");
-  }
-  mostrarRituales();
 });
 
 // ==========================================================================
@@ -7849,7 +7778,7 @@ if ("serviceWorker" in navigator) {
 function actualizarTodo() {
   mostrarCuenta();
   mostrarSalud();
-  mostrarRituales();
+  mostrarSuenoDeAnoche();
   mostrarHabitos();
   mostrarHistorial();
   mostrarConstancia();
@@ -7895,7 +7824,7 @@ document.addEventListener("visibilitychange", function () {
   if (new Date().toLocaleDateString("en-CA") !== hoy) {
     location.reload();
   } else {
-    mostrarRituales();
+    mostrarSuenoDeAnoche();
     // Por si se ha cambiado algo en otro dispositivo mientras tanto
     sincronizar();
   }

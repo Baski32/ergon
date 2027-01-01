@@ -11,9 +11,10 @@
 // Qué hace, según la «accion» que le llega:
 //  - "clave":  da la clave pública de los avisos (la app la necesita para
 //              activarlos). La primera vez, crea el par de claves.
-//  - "enviar": mira a quién le toca un recordatorio ahora y se lo envía. Lo
-//              llama la base de datos cada 5 minutos (pg_cron, ver
-//              supabase/recordatorios.sql).
+//  - "enviar": mira a quién le toca un recordatorio ahora y se lo envía (el
+//              de los hábitos sin marcar, si quedan, y los que el usuario
+//              ha creado, los días elegidos). Lo llama la base de datos
+//              cada 5 minutos (pg_cron, ver supabase/recordatorios.sql).
 //  - "prueba": envía un aviso de prueba al dispositivo que lo pide.
 //
 // ÍNDICE
@@ -22,7 +23,7 @@
 //  3. Claves de los avisos (VAPID)
 //  4. Fechas y horas en la zona del usuario
 //  5. Reglas de los hábitos (las mismas que en script.js)
-//  6. Los cuatro recordatorios
+//  6. Los recordatorios
 //  7. Enviar un aviso
 //  8. Enviar los recordatorios que tocan
 //  9. Aviso de prueba
@@ -371,46 +372,18 @@ function frase(nombres) {
 }
 
 // ==========================================================================
-// 6. LOS CUATRO RECORDATORIOS
-// Cada uno tiene su nombre en los ajustes («manana», «habitos», «noche» y
-// «domingo») y una función que mira los datos del usuario y devuelve el
-// aviso { titulo, texto } o null si no hace falta (p. ej., ya ha escrito su
-// intención).
+// 6. LOS RECORDATORIOS
+// Dos clases:
+// - Los fijos: cada uno tiene su nombre en los ajustes (solo queda
+//   «habitos») y una función que mira los datos del usuario y devuelve el
+//   aviso { titulo, texto } o null si no hace falta (p. ej., ya ha marcado
+//   todos sus hábitos). Hasta el 1 ene 2027 había también «manana»,
+//   «noche» y «domingo»: la app los apaga y aquí ya no se envían.
+// - Los propios (desde el 1 ene 2027): los crea el usuario en la app, con
+//   su texto, su hora y sus días, y se envían siempre que toquen.
 // ==========================================================================
 
-// La mañana empieza a las 4 (como en script.js): el diario recordado a las
-// 00:30 es el del día que se acaba de vivir.
-const horaManana = 4;
-
-// El saludo según la hora: «Buenos días», «Buenas tardes» o «Buenas noches»,
-// con el nombre si lo hay.
-function saludo(ahora, perfil) {
-  let texto = "Buenos días";
-  if (ahora.minutos >= 20 * 60) {
-    texto = "Buenas noches";
-  } else if (ahora.minutos >= 14 * 60) {
-    texto = "Buenas tardes";
-  }
-  if (perfil.nombre) {
-    texto = texto + ", " + perfil.nombre;
-  }
-  return texto;
-}
-
 const recordatorios = {
-  // La intención de la mañana, si aún no la ha escrito (ni ha dicho «Hoy no»)
-  manana: function (datos, ahora) {
-    const ritual = datos.valores["ritual:" + ahora.dia] || {};
-    if (ritual.intencion !== undefined) {
-      return null;
-    }
-    return {
-      titulo: "Intención del día",
-      texto:
-        saludo(ahora, datos.perfil) + ". ¿Qué quieres que hoy no se te escape?",
-    };
-  },
-
   // Los hábitos que le quedan por hoy
   habitos: function (datos, ahora) {
     const pendientes = habitosPendientes(
@@ -434,38 +407,25 @@ const recordatorios = {
       texto: cuantos + " por hoy: " + frase(nombres) + ".",
     };
   },
-
-  // El diario de la noche, si aún no ha dicho que lo ha escrito (en los
-  // datos se sigue llamando «examen»)
-  noche: function (datos, ahora, ajuste) {
-    let dia = ahora.dia;
-    if (minutosDe(ajuste.hora) < horaManana * 60) {
-      dia = sumarDias(dia, -1);
-    }
-    const ritual = datos.valores["ritual:" + dia] || {};
-    if (ritual.examen === true) {
-      return null;
-    }
-    return {
-      titulo: "Diario de la noche",
-      texto: "Antes de dormir, escribe en tu diario lo que piensas.",
-    };
-  },
-
-  // La revisión de la semana, los domingos, si aún no la ha hecho
-  domingo: function (datos, ahora) {
-    if (ahora.diaSemana !== 0) {
-      return null;
-    }
-    if (datos.valores["revision:" + lunesDe(ahora.dia)]) {
-      return null;
-    }
-    return {
-      titulo: "Revisión de la semana",
-      texto: "Es domingo: Méntor te espera para repasar la semana.",
-    };
-  },
 };
+
+// Los recordatorios propios de los ajustes ({ id, texto, hora, dias,
+// activo }), o una lista vacía si no tiene ninguno.
+function propiosDe(ajustes) {
+  if (Array.isArray(ajustes.propios)) {
+    return ajustes.propios;
+  }
+  return [];
+}
+
+// Los días de un recordatorio propio (los números de getDay(): 0 =
+// domingo). Sin días, todos.
+function diasDe(propio) {
+  if (Array.isArray(propio.dias) && propio.dias.length > 0) {
+    return propio.dias;
+  }
+  return [0, 1, 2, 3, 4, 5, 6];
+}
 
 // ==========================================================================
 // 7. ENVIAR UN AVISO
@@ -524,18 +484,12 @@ async function enviarAviso(suscripciones, aviso) {
 // coinciden).
 // ==========================================================================
 
-// Los datos de un usuario que hacen falta para decidir los recordatorios de
-// un día: hábitos, perfil, rituales de hoy y de ayer, revisión de la semana
-// y lo apuntado en el registro desde el lunes.
+// Los datos de un usuario que hacen falta para decidir el recordatorio de
+// los hábitos de un día: los hábitos y lo apuntado en el registro desde el
+// lunes (para los de «unas veces por semana»).
 async function datosDe(usuario, dia) {
   const lunes = lunesDe(dia);
-  const claves = [
-    "ergon-habitos",
-    "ergon-perfil",
-    "ritual:" + dia,
-    "ritual:" + sumarDias(dia, -1),
-    "revision:" + lunes,
-  ];
+  const claves = ["ergon-habitos"];
 
   const filas = await baseDeDatos(
     "GET",
@@ -580,28 +534,44 @@ async function datosDe(usuario, dia) {
     valores: valores,
     registro: registro,
     habitos: valores["ergon-habitos"] || [],
-    perfil: valores["ergon-perfil"] || {},
   };
 }
 
-// Los recordatorios de un usuario. ajustes: los de la app
-// ({ manana: { activo, hora }, …, zona }). Devuelve cuántos avisos han
-// llegado.
+// Los recordatorios de un usuario. ajustes: los de la app ({ habitos:
+// { activo, hora }, propios: [{ id, texto, hora, dias, activo }], zona }).
+// Devuelve cuántos avisos han llegado.
 async function recordatoriosDe(usuario, ajustes, suscripciones) {
   const ahora = ahoraEn(ajustes.zona);
 
-  // 1. Los que tocan ahora: activados y con su hora pasada hace menos del
-  // margen (el del domingo, solo los domingos)
-  let tocan = Object.keys(recordatorios).filter(function (tipo) {
-    const ajuste = ajustes[tipo];
-    if (!ajuste || !ajuste.activo || !ajuste.hora) {
-      return false;
-    }
-    if (tipo === "domingo" && ahora.diaSemana !== 0) {
-      return false;
-    }
-    const pasados = ahora.minutos - minutosDe(ajuste.hora);
+  // ¿Su hora («21:00») pasó hace menos del margen?
+  function tocaAhora(hora) {
+    const pasados = ahora.minutos - minutosDe(hora);
     return pasados >= 0 && pasados < margenMinutos;
+  }
+
+  // 1. Los que tocan ahora, activados y con su hora recién pasada. Cada uno
+  // con la clave con que se apunta en «avisos_del_dia»: la de un propio
+  // lleva su hora, así, si se cambia a más tarde, ese día vuelve a tocar
+  let tocan = [];
+  Object.keys(recordatorios).forEach(function (tipo) {
+    const ajuste = ajustes[tipo];
+    if (ajuste && ajuste.activo && ajuste.hora && tocaAhora(ajuste.hora)) {
+      tocan.push({ clave: tipo, fijo: tipo });
+    }
+  });
+  propiosDe(ajustes).forEach(function (propio) {
+    if (
+      propio.activo !== false &&
+      propio.texto &&
+      propio.hora &&
+      diasDe(propio).includes(ahora.diaSemana) &&
+      tocaAhora(propio.hora)
+    ) {
+      tocan.push({
+        clave: "propio:" + propio.id + ":" + propio.hora,
+        propio: propio,
+      });
+    }
   });
   if (tocan.length === 0) {
     return 0;
@@ -612,24 +582,45 @@ async function recordatoriosDe(usuario, ajustes, suscripciones) {
     "GET",
     "avisos_del_dia?select=tipo&usuario=eq." + usuario + "&dia=eq." + ahora.dia,
   );
-  tocan = tocan.filter(function (tipo) {
+  tocan = tocan.filter(function (uno) {
     return !hechos.some(function (hecho) {
-      return hecho.tipo === tipo;
+      return hecho.tipo === uno.clave;
     });
   });
   if (tocan.length === 0) {
     return 0;
   }
 
-  // 3. Cada uno: se decide, se apunta y, si hace falta, se envía
-  const datos = await datosDe(usuario, ahora.dia);
+  // 3. Cada uno: se decide, se apunta y, si hace falta, se envía. Los datos
+  // solo se leen si hay un fijo (los propios no los necesitan)
+  let datos = null;
+  if (
+    tocan.some(function (uno) {
+      return uno.fijo;
+    })
+  ) {
+    datos = await datosDe(usuario, ahora.dia);
+  }
   let enviados = 0;
 
-  for (const tipo of tocan) {
-    const aviso = recordatorios[tipo](datos, ahora, ajustes[tipo]);
+  for (const uno of tocan) {
+    let aviso = null;
+    if (uno.fijo) {
+      aviso = recordatorios[uno.fijo](datos, ahora, ajustes[uno.fijo]);
+      if (aviso) {
+        aviso.tipo = uno.fijo;
+      }
+    } else {
+      // tipo: en el móvil, uno nuevo del mismo recordatorio sustituye al de
+      // ayer
+      aviso = {
+        tipo: "propio:" + uno.propio.id,
+        titulo: "Recordatorio",
+        texto: uno.propio.texto,
+      };
+    }
     let texto = null;
     if (aviso) {
-      aviso.tipo = tipo;
       texto = aviso.texto;
     }
 
@@ -638,7 +629,7 @@ async function recordatoriosDe(usuario, ajustes, suscripciones) {
     const apuntado = await baseDeDatos(
       "POST",
       "avisos_del_dia",
-      { usuario: usuario, tipo: tipo, dia: ahora.dia, texto: texto },
+      { usuario: usuario, tipo: uno.clave, dia: ahora.dia, texto: texto },
       { Prefer: "resolution=ignore-duplicates,return=representation" },
     );
     if (apuntado.length > 0 && aviso) {

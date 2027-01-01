@@ -12,7 +12,7 @@
 - **Iconos clásicos** en SVG para cada hábito (corona de olivo, pergamino, ánfora, lira, búho, rama de olivo, luna, dracma, pluma y tintero, columna). Se eligen solos por el nombre del hábito y se pueden cambiar a mano.
 - **Crear hábitos y metas** con una ventana sencilla: el nombre, cómo se cumple (marcarlo, con una cantidad o templanza), cada cuánto y, en las metas, sus pasos. El icono se elige solo por el nombre.
 - **Prometheus**, el laboratorio: la única pestaña futurista (oscura, con luz de holograma y el fuego de Prometeo). Enseña las estadísticas: cómo va el día en un anillo, días perfectos y constancia de los últimos 30 días comparados con los 30 anteriores, la mejor racha viva, el peso, el sueño y los entrenos de la semana, la constancia semana a semana, la semana tipo (qué días cuestan más), la línea del peso, las horas de sueño de cada noche, los últimos entrenos, el progreso de cada ejercicio del gimnasio y cada disciplina con su racha y su récord. Cada gráfica enseña su dato al tocarla y tiene sus datos también en una tabla.
-- **Sueño**: a qué hora me acosté y me levanté y cómo dormí (bien, regular o mal), con las horas calculadas aunque pase la medianoche. Se apunta por la mañana en Hoy o desde Prometheus, o llega solo de la app **Salud** del iPhone con un atajo (el rato en cama que apunta el iPhone o lo dormido de verdad que mide un reloj): entonces solo queda decir cómo dormí.
+- **Sueño**: llega solo, sin apuntarlo a mano, desde la app **Salud** del iPhone con un atajo (el rato en cama que apunta el iPhone o lo dormido de verdad que mide un reloj). Sale por la mañana en Hoy y en Prometheus, con las horas calculadas aunque pase la medianoche, y una noche mal medida se puede borrar.
 - **Entrenos**: día, tipo (gimnasio, correr, caminar…), minutos, intensidad del 1 al 10 y una nota. En los de gimnasio, cada ejercicio con sus series (repeticiones × kilos), con sugerencias de los ejercicios ya usados y «Copiar el último entreno». Pueden marcar a la vez el hábito del deporte, y al marcar ese hábito en Hoy, Ergon pregunta si apuntar el entreno.
 - **Resumen para Claude**: en Archivo, un botón copia mis datos en texto (hábitos con sus cifras, metas, peso, sueño, entrenos y progreso en el gimnasio) para pegarlos en un chat con Claude y pedirle consejo. Se puede ver antes de copiarlo.
 - **Perfil** opcional (nombre, edad, altura y peso con su historial).
@@ -28,7 +28,7 @@
 - **Copia de seguridad** para descargar y restaurar los datos, con aviso si hace una semana o más de la última.
 - **Empezar de cero**: borrar todos los datos (antes ofrece la copia), también de la nube y de los demás dispositivos, sin perder la cuenta ni los ajustes.
 - **Cuenta y sincronización** (opcional): al entrar con email y contraseña, los datos se guardan también en la nube y son los mismos en el móvil y en el ordenador. Sin conexión, los cambios esperan y se suben al volver.
-- **Recordatorio** en el móvil aunque la app esté cerrada: los hábitos sin marcar, a la hora elegida y solo si queda alguno.
+- **Recordatorios** en el móvil aunque la app esté cerrada: uno fijo para los hábitos sin marcar (solo si queda alguno) y los que quieras crear, cada uno con su texto, su hora y sus días.
 - **Pestañas** con navegación inferior pensada para el móvil y barra lateral en el ordenador.
 - **Avisos propios** con el estilo de la app, en lugar de los del navegador.
 - **Instalable en el móvil** como una app (PWA) y funciona sin conexión.
@@ -79,7 +79,8 @@ Sin cuenta, los datos se guardan solo en el navegador de cada dispositivo. Con c
 - [x] Empezar de cero (borrar todos los datos)
 - [x] Corregir los 7 días anteriores
 - [x] Simplificar: fuera los consejeros de IA, la intención, el diario y la revisión (ahora los escribo en papel); resumen para Claude
-- [ ] Recordatorios personalizables
+- [x] Recordatorios personalizables
+- [x] El sueño ya no se apunta a mano
 - [ ] El sueño y los entrenos desde el reloj
 
 ## Sobre el proyecto

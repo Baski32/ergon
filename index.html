@@ -459,11 +459,9 @@
             <span id="lab-senal-cuenta" class="lab-senales-cuenta"></span>
           </div>
 
-          <!-- Apuntar: el sueño, un entreno y el peso (abren sus ventanas) -->
+          <!-- Apuntar: un entreno y el peso (abren sus ventanas). El sueño ya
+               no se apunta: llega solo -->
           <div class="lab-apuntar">
-            <button id="boton-apuntar-sueno" type="button" class="lab-boton">
-              + Sueño
-            </button>
             <button id="boton-apuntar-entreno" type="button" class="lab-boton">
               + Entreno
             </button>
@@ -673,7 +671,9 @@
 
         <!-- Recordatorios: avisos en el móvil aunque Ergon esté cerrada. Los
              envía el servidor, así que solo se ven con la cuenta abierta.
-             Las cuatro filas y los mensajes los pone script.js -->
+             Arriba, el de los hábitos sin marcar; debajo, los míos, que creo
+             yo (texto, hora y días). Las filas y los mensajes los pone
+             script.js, bloque 18 -->
         <section id="seccion-recordatorios" class="recordatorios" hidden>
           <h2>Recordatorios</h2>
           <p class="pie-texto">
@@ -682,6 +682,19 @@
             llegan a los que actives.
           </p>
           <div id="lista-recordatorios" class="recordatorios-lista"></div>
+          <h3 class="recordatorios-subtitulo">Tus recordatorios</h3>
+          <div id="lista-propios" class="recordatorios-lista"></div>
+          <p id="propios-vacio" class="recordatorios-vacio">
+            Aún no tienes ninguno. Crea los que quieras: escribir en el diario,
+            estirar, llamar a alguien…
+          </p>
+          <button
+            id="boton-nuevo-recordatorio"
+            class="boton-nuevo"
+            type="button"
+          >
+            + Nuevo recordatorio
+          </button>
           <p id="avisos-nota" class="recordatorios-nota" hidden></p>
           <p id="avisos-estado" class="cuenta-estado"></p>
           <div class="pie-botones">
@@ -697,15 +710,15 @@
           </div>
         </section>
 
-        <!-- Sueño desde Salud: el código para el atajo del iPhone, la casilla
-             de este iPhone y los pasos para crear el atajo (solo con la
-             cuenta abierta). Lo rellena script.js, bloque 24 -->
+        <!-- Sueño desde Salud: el código para el atajo del iPhone y los pasos
+             para crear el atajo (solo con la cuenta abierta). Lo rellena
+             script.js, bloque 24 -->
         <section id="seccion-salud" class="salud" hidden>
           <h2>Sueño desde Salud</h2>
           <p class="pie-texto">
             Un atajo del iPhone lleva a Ergon el sueño que guarda la app Salud:
-            el rato en cama que apunta el iPhone o lo que mide un reloj. Por la
-            mañana solo tendrás que decir cómo has dormido.
+            el rato en cama que apunta el iPhone o lo que mide un reloj. Lo
+            verás por la mañana en Hoy y en Prometheus.
           </p>
           <p id="salud-estado" class="cuenta-estado"></p>
 
@@ -731,12 +744,6 @@
               Crear mi código
             </button>
           </div>
-
-          <label class="salud-aqui">
-            <input type="checkbox" id="salud-aqui" />
-            Este iPhone tiene el atajo: botón «Traer de Salud» en la tarjeta del
-            sueño
-          </label>
 
           <details class="salud-pasos">
             <summary>Cómo crear el atajo</summary>
@@ -810,14 +817,14 @@
               </li>
               <li>
                 Pruébalo (▶). La primera vez, Atajos pide permiso para leer
-                Salud: dale a «Permitir». Luego marca la casilla de arriba.
+                Salud: dale a «Permitir».
               </li>
             </ol>
             <p class="salud-nota">
               Los nombres pueden cambiar un poco según la versión de iOS. Para
               que vaya solo, en Atajos → Automatización, puedes lanzarlo al
               apagar la alarma; pero con el iPhone bloqueado Salud no deja leer,
-              y entonces queda el botón «Traer de Salud».
+              y entonces hay que lanzarlo a mano desde Atajos.
             </p>
           </details>
         </section>
@@ -1048,6 +1055,60 @@
     </dialog>
 
     <!-- ============================================================
+         VENTANA DEL RECORDATORIO
+         Para crear uno de mis recordatorios («+ Nuevo recordatorio») o
+         cambiarlo (su lápiz): qué me recuerda, a qué hora y qué días.
+         script.js la rellena (bloque 18).
+         ============================================================ -->
+    <dialog id="ventana-recordatorio" class="ventana">
+      <form id="form-recordatorio" class="form-habito" novalidate>
+        <h2 id="recordatorio-titulo" tabindex="-1" autofocus>
+          Nuevo recordatorio
+        </h2>
+        <label class="etiqueta-campo" for="recordatorio-texto">
+          Qué te recuerdo
+        </label>
+        <input
+          type="text"
+          id="recordatorio-texto"
+          maxlength="80"
+          placeholder="Escribir en el diario"
+        />
+        <label class="etiqueta-campo" for="recordatorio-hora">A qué hora</label>
+        <input type="time" id="recordatorio-hora" />
+        <!-- Los días: el value es el número de getDay() (0 = domingo) -->
+        <fieldset id="recordatorio-dias" class="habito-dias">
+          <legend>¿Qué días?</legend>
+          <label><input type="checkbox" value="1" />L</label>
+          <label><input type="checkbox" value="2" />M</label>
+          <label><input type="checkbox" value="3" />X</label>
+          <label><input type="checkbox" value="4" />J</label>
+          <label><input type="checkbox" value="5" />V</label>
+          <label><input type="checkbox" value="6" />S</label>
+          <label><input type="checkbox" value="0" />D</label>
+        </fieldset>
+        <p id="recordatorio-error" class="ventana-error"></p>
+        <div class="ventana-botones">
+          <button
+            type="button"
+            id="recordatorio-eliminar"
+            class="boton-eliminar"
+          >
+            Eliminar
+          </button>
+          <button
+            type="button"
+            id="recordatorio-cancelar"
+            class="boton-secundario"
+          >
+            Cancelar
+          </button>
+          <button type="submit" class="boton-principal">Guardar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- ============================================================
          VENTANA DE PERFIL
          Nombre, nacimiento, altura y el peso de hoy. Todo opcional.
          ============================================================ -->
@@ -1094,50 +1155,22 @@
 
     <!-- ============================================================
          VENTANA DEL SUEÑO
-         Una noche (por el día en que me levanté): a qué hora me acosté y
-         me levanté y cómo dormí. Sirve para apuntarla, cambiarla o
-         borrarla (script.js, bloque 22).
+         Una noche (por el día en que me levanté): sus horas, lo dormido y
+         de dónde llegó. El sueño ya no se apunta a mano: desde aquí solo
+         se puede borrar una noche mal medida (script.js, bloque 22).
          ============================================================ -->
     <dialog id="ventana-sueno" class="ventana">
-      <form id="form-sueno" class="form-habito form-sueno" novalidate>
-        <h2 tabindex="-1" autofocus>Sueño</h2>
-        <label class="etiqueta-campo" for="sueno-dia">
-          Día en que te levantaste
-        </label>
-        <input type="date" id="sueno-dia" />
-        <div class="sueno-horas">
-          <label>
-            <span class="etiqueta-campo">Me acosté</span>
-            <input type="time" id="sueno-acostarse" />
-          </label>
-          <label>
-            <span class="etiqueta-campo">Me levanté</span>
-            <input type="time" id="sueno-levantarse" />
-          </label>
-        </div>
-        <p id="sueno-duracion" class="ventana-nota"></p>
-        <!-- Cómo dormí: tres opciones; solo se puede elegir una (radio) -->
-        <fieldset class="opciones-calidad">
-          <legend>¿Cómo dormiste?</legend>
-          <label>
-            <input type="radio" name="sueno-calidad" value="bien" />Bien
-          </label>
-          <label>
-            <input type="radio" name="sueno-calidad" value="regular" />Regular
-          </label>
-          <label>
-            <input type="radio" name="sueno-calidad" value="mal" />Mal
-          </label>
-        </fieldset>
-        <p id="sueno-error" class="ventana-error"></p>
+      <form method="dialog" class="form-habito form-sueno">
+        <h2 id="sueno-titulo" tabindex="-1" autofocus>Sueño</h2>
+        <div id="sueno-detalle" class="sueno-detalle"></div>
+        <p class="ventana-nota">
+          El sueño llega solo. Si esta noche se midió mal, bórrala.
+        </p>
         <div class="ventana-botones">
           <button type="button" id="sueno-eliminar" class="boton-eliminar">
-            Borrar
+            Borrar esta noche
           </button>
-          <button type="button" id="sueno-cancelar" class="boton-secundario">
-            Cancelar
-          </button>
-          <button type="submit" class="boton-principal">Guardar</button>
+          <button type="submit" class="boton-principal">Cerrar</button>
         </div>
       </form>
     </dialog>

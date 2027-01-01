@@ -419,9 +419,9 @@ body {
 
 /* ==========================================================================
    8. HOY · SUEÑO DE ANOCHE
-   Por la mañana, la tarjeta para apuntar cómo dormí o, si ya está, una
-   línea que lo recuerda. (Hasta el 1 ene 2027 había también la intención
-   del día, el diario de la noche y la revisión del domingo.)
+   Por la mañana, si ya ha llegado, una línea con el sueño de anoche. (Hasta
+   el 1 ene 2027 había también la tarjeta para apuntarlo, la intención del
+   día, el diario de la noche y la revisión del domingo.)
    ========================================================================== */
 
 /* La caja del sueño de anoche. Oculta si está vacía (display: flex ganaría al atributo hidden) */
@@ -436,131 +436,9 @@ body {
   display: none;
 }
 
-/* Cada tarjeta: crema con borde dorado */
-.ritual {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
-  background-color: #fbf6e9;
-  border: 1px solid var(--oro);
-  border-radius: 6px;
-}
-
-/* «Sueño de anoche» */
-.ritual-titulo {
-  margin: 0;
-  font-family: "Cinzel", serif;
-  font-size: 0.95rem;
-  letter-spacing: 0.08em;
-  color: var(--terracota);
-}
-
-.ritual-texto {
-  margin: 0;
-  font-size: 0.95rem;
-}
-
-.ritual .ritual-hoy-no {
-  align-self: flex-start;
-}
-
-/* La tarjeta del sueño: «Me acosté» y «Me levanté», en fila y a medias */
-.ritual-horas {
-  display: flex;
-  gap: 10px;
-}
-
-/* Cada hora: su nombre encima y el campo debajo. min-width: 0 deja que
-   se encoja en las pantallas estrechas */
-.ritual-hora {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.ritual-hora-texto {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--bronce);
-}
-
-.ritual-hora input {
-  min-width: 0;
-  padding: 8px 10px;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--tinta);
-  background-color: #fffdf8;
-  border: 1px solid var(--bronce);
-  border-radius: 4px;
-}
-
-.ritual-hora input:focus {
-  outline: none;
-  border-color: var(--terracota);
-}
-
-/* En el iPhone, la hora sale centrada: así va a la izquierda, como el
-   resto de campos */
-.ritual-hora input::-webkit-date-and-time-value {
-  text-align: left;
-}
-
-/* Bien, Regular y Mal: tres botones iguales (tres columnas de 1fr) */
-.ritual-calidad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.ritual-calidad-boton {
-  padding: 10px 0;
-  font-family: inherit;
-  font-size: 1rem;
-  color: var(--terracota);
-  background-color: #fffdf8;
-  border: 1px solid var(--terracota);
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.ritual-calidad-boton:hover {
-  color: var(--marmol);
-  background-color: var(--terracota);
-}
-
-/* «Traer de Salud» (en el iPhone con el atajo): un botón de marco oliva a
-   todo el ancho, debajo de las horas */
-.ritual-salud {
-  display: block;
-  padding: 10px 0;
-  font-size: 1rem;
-  text-align: center;
-  text-decoration: none;
-  color: var(--oliva);
-  background-color: #fffdf8;
-  border: 1px solid var(--oliva);
-  border-radius: 4px;
-}
-
-.ritual-salud:hover {
-  color: var(--marmol);
-  background-color: var(--oliva);
-}
-
-/* Cuando la noche ya ha llegado de Salud: «Cambiar las horas» y «Hoy no»,
-   en fila */
-.ritual-acciones {
-  display: flex;
-  gap: 18px;
-}
-
-/* La línea que recuerda la noche apuntada («Anoche: …»): cursiva con una
+/* La línea que recuerda la noche de anoche («Anoche: …»): cursiva con una
    raya dorada a la izquierda. Es un botón: al tocarla se abre la ventana
-   del sueño para cambiarla */
+   de esa noche (para borrarla si se midió mal) */
 .recordatorio {
   display: block;
   /* border-box: el relleno y la raya dorada caben dentro del 100 % (si no,
@@ -1253,10 +1131,14 @@ button.recordatorio {
   opacity: 0.6;
 }
 
-/* Caja de los días (L M X J V S D): sin el borde que trae el fieldset */
+/* Caja de los días (L M X J V S D): sin el borde que trae el fieldset.
+   min-width: 0 deja que se estreche en los móviles pequeños (un fieldset,
+   si no, nunca es más estrecho que lo que lleva dentro) */
 .habito-dias {
   display: flex;
   justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
@@ -1281,11 +1163,13 @@ button.recordatorio {
   color: var(--bronce);
 }
 
-/* Cada día es un círculo con su letra */
+/* Cada día es un círculo con su letra: de 40px o, si no caben los siete
+   (en un iPhone SE), algo más pequeño (flex: 0 1 40px), siempre redondo
+   (aspect-ratio 1) */
 .habito-dias label {
   position: relative;
-  width: 40px;
-  height: 40px;
+  flex: 0 1 40px;
+  aspect-ratio: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1395,15 +1279,13 @@ button.recordatorio {
 
 /* En el iPhone, la fecha y la hora salen centradas: así van a la
    izquierda, como el resto de campos */
-.form-sueno input::-webkit-date-and-time-value,
 .form-entreno input::-webkit-date-and-time-value {
   text-align: left;
 }
 
-/* Dos campos en fila, cada uno con su nombre encima: las horas del sueño,
-   el día y el tipo del entreno… align-items: end: si un nombre ocupa dos
-   líneas, los campos siguen a la misma altura */
-.sueno-horas,
+/* Dos campos en fila, cada uno con su nombre encima: el día y el tipo del
+   entreno, los minutos y la intensidad. align-items: end: si un nombre
+   ocupa dos líneas, los campos siguen a la misma altura */
 .entreno-fila {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1417,7 +1299,6 @@ button.recordatorio {
   grid-template-columns: 1fr 2fr;
 }
 
-.sueno-horas label,
 .entreno-fila label {
   display: flex;
   flex-direction: column;
@@ -1425,7 +1306,6 @@ button.recordatorio {
   min-width: 0;
 }
 
-.sueno-horas input,
 .entreno-fila input,
 .entreno-fila select {
   min-width: 0;
@@ -1439,52 +1319,16 @@ button.recordatorio {
   accent-color: var(--terracota);
 }
 
-/* Cómo dormí: tres píldoras (Bien, Regular, Mal) como los círculos de los
-   días. La de verdad es un radio invisible: solo se ve la píldora, oliva
-   si está elegida */
-.opciones-calidad {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  min-width: 0;
+/* La ventana de una noche: sus datos, uno por línea */
+.sueno-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sueno-linea {
   margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.opciones-calidad legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-size: 0.9rem;
-  color: var(--bronce);
-}
-
-.opciones-calidad label {
-  position: relative;
-  padding: 10px 0;
-  text-align: center;
-  color: var(--bronce);
-  background-color: #fffdf8;
-  border: 1px solid var(--piedra);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.opciones-calidad label:has(input:checked) {
-  color: var(--marmol);
-  background-color: var(--oliva);
-  border-color: var(--oliva);
-}
-
-/* Con el teclado, la píldora que tiene el foco lleva un contorno */
-.opciones-calidad label:has(input:focus-visible) {
-  outline: 2px solid var(--bronce);
-  outline-offset: 2px;
-}
-
-.opciones-calidad input {
-  position: absolute;
-  opacity: 0;
+  font-size: 1rem;
 }
 
 /* Los ejercicios: uno debajo de otro y, al final, sus botones. Hace falta
@@ -2160,6 +2004,38 @@ button.recordatorio {
   flex-wrap: wrap;
 }
 
+/* «Tus recordatorios»: un título pequeño, como «Historial del peso» */
+.recordatorios-subtitulo {
+  margin: 18px 0 4px;
+  font-size: 0.85rem;
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  color: var(--bronce);
+}
+
+/* Cuando aún no hay ninguno: una frase en cursiva */
+.recordatorios-vacio {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--bronce);
+}
+
+.recordatorios-vacio[hidden] {
+  display: none;
+}
+
+/* El lápiz de cada uno, pegado a la derecha de la fila */
+.recordatorio-propio .boton-editar {
+  padding-right: 0;
+}
+
+/* «+ Nuevo recordatorio», con aire arriba */
+.recordatorios .boton-nuevo {
+  margin-top: 12px;
+}
+
 /* Sueño desde Salud: el texto de arriba, centrado */
 .salud .pie-texto {
   margin-top: 0;
@@ -2226,24 +2102,6 @@ button.recordatorio {
 
 .salud-copiar:hover {
   background-color: var(--piedra);
-}
-
-/* La casilla de este iPhone, con su texto al lado */
-.salud-aqui {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 14px;
-  font-size: 0.95rem;
-  cursor: pointer;
-}
-
-.salud-aqui input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 3px 0 0;
-  accent-color: var(--oliva);
 }
 
 /* Los pasos del atajo, plegados */
@@ -3217,7 +3075,23 @@ body.en-prometheus .navegacion-marca {
   border-bottom: 1px solid var(--lab-rejilla);
 }
 
-/* Los botones de apuntar (sueño, entreno y peso), en fila. Se reparten el
+/* «Ver» en cada noche de la tabla del sueño: un botón pequeño de texto cian
+   (abre la noche, para borrarla si se midió mal) */
+.lab-tabla-boton {
+  padding: 2px 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--lab-cian);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.lab-tabla-boton:hover {
+  text-decoration: underline;
+}
+
+/* Los botones de apuntar (entreno y peso), en fila. Se reparten el
    ancho (flex: 1) y, si no caben, bajan a otra línea */
 .lab-apuntar {
   display: flex;
@@ -3475,8 +3349,7 @@ body.en-prometheus .form-habito input[type="number"],
 body.en-prometheus .form-habito input[type="date"],
 body.en-prometheus .form-habito input[type="time"],
 body.en-prometheus .form-habito select,
-body.en-prometheus .form-habito textarea,
-body.en-prometheus .opciones-calidad label {
+body.en-prometheus .form-habito textarea {
   background-color: rgba(95, 208, 228, 0.05);
 }
 
@@ -3486,17 +3359,10 @@ body.en-prometheus .form-habito textarea:focus {
   border-color: var(--lab-cian);
 }
 
-/* La píldora elegida y el botón principal: letra oscura sobre el cian (la
-   píldora necesita también su fondo: la regla de arriba, más fuerte, se lo
-   quitaría) */
-body.en-prometheus .opciones-calidad label:has(input:checked),
+/* El botón principal: letra oscura sobre el cian */
 body.en-prometheus .ventana .boton-principal {
   font-weight: 600;
   color: var(--lab-fondo);
-}
-
-body.en-prometheus .opciones-calidad label:has(input:checked) {
-  background-color: var(--lab-datos);
 }
 
 body.en-prometheus .ventana .boton-secundario:hover {
