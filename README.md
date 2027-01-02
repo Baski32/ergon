@@ -8,11 +8,11 @@
 
 ## Qué hace
 
-- **Hábitos** diarios, de días concretos (por ejemplo, L-X-V), de unas veces por semana (por ejemplo, 3 veces, con la racha en semanas) o por cantidad (por ejemplo, al menos 10.000 pasos o como mucho 300 minutos, con una barra de progreso que se va llenando), con rachas que respetan los días de descanso y la llama de Prometeo.
+- **Hábitos** diarios, de días concretos (por ejemplo, L-X-V), de unas veces por semana (por ejemplo, 3 veces, con la racha en semanas) o por cantidad (por ejemplo, al menos 10.000 pasos, como mucho 300 minutos o al menos 7,5 horas de sueño: admite decimales, con una barra de progreso que se va llenando), con rachas que respetan los días de descanso y la llama de Prometeo.
 - **Iconos clásicos** en SVG para cada hábito (corona de olivo, pergamino, ánfora, lira, búho, rama de olivo, luna, dracma, pluma y tintero, columna). Se eligen solos por el nombre del hábito y se pueden cambiar a mano.
 - **Crear hábitos y metas** con una ventana sencilla: el nombre, cómo se cumple (marcarlo, con una cantidad o templanza), cada cuánto y, en las metas, sus pasos. El icono se elige solo por el nombre.
 - **Prometheus**, el laboratorio: la única pestaña futurista (oscura, con luz de holograma y el fuego de Prometeo). Enseña las estadísticas: cómo va el día en un anillo, días perfectos y constancia de los últimos 30 días comparados con los 30 anteriores, la mejor racha viva, el peso, el sueño y los entrenos de la semana, la constancia semana a semana, la semana tipo (qué días cuestan más), la línea del peso, las horas de sueño de cada noche, los últimos entrenos, el progreso de cada ejercicio del gimnasio y cada disciplina con su racha y su récord. Cada gráfica enseña su dato al tocarla y tiene sus datos también en una tabla.
-- **Reloj** (un Suunto, a través de **Intervals.icu**): cada dos horas llegan solos el sueño (lo dormido de verdad, la puntuación, el pulso y la VFC), los pasos (rellenan el hábito de pasos) y los entrenos con sus estadísticas (distancia, desnivel, pulso, calorías); los de gimnasio marcan el hábito del gimnasio. Lo que se cambia o se borra a mano manda, y una noche mal medida se puede borrar. También hay «Traer ahora».
+- **Reloj** (un Suunto, a través de **Intervals.icu**): cada dos horas llegan solos el sueño (lo dormido de verdad, la puntuación, el pulso y la VFC), los pasos (rellenan el hábito de pasos), lo dormido (rellena el hábito de dormir, en horas o minutos) y los entrenos con sus estadísticas (distancia, desnivel, pulso, calorías); los de gimnasio marcan el hábito del gimnasio. Lo que se cambia o se borra a mano manda, y una noche mal medida se puede borrar. También hay «Traer ahora».
 - **Entrenos**: llegan del reloj o se apuntan a mano: día, tipo (gimnasio, correr, caminar…), minutos, intensidad del 1 al 10 y una nota. En los de gimnasio, cada ejercicio con sus series (repeticiones × kilos), con sugerencias de los ejercicios ya usados y «Copiar el último entreno» (el reloj no guarda las series: al marcar el hábito del gimnasio, Ergon ofrece añadirlas al entreno del reloj).
 - **Resumen para Claude**: en Archivo, un botón copia mis datos en texto (hábitos con sus cifras, metas, peso, sueño, entrenos y progreso en el gimnasio) para pegarlos en un chat con Claude y pedirle consejo. Se puede ver antes de copiarlo.
 - **Perfil** opcional (nombre, edad, altura y peso con su historial).
@@ -84,6 +84,7 @@ Sin cuenta, los datos se guardan solo en el navegador de cada dispositivo. Con c
 - [x] Recordatorios personalizables
 - [x] El sueño ya no se apunta a mano
 - [x] El sueño, los pasos y los entrenos desde el reloj (Intervals.icu)
+- [x] Decimales en las cantidades y el hábito de dormir, relleno por el reloj
 - [x] Pausar hábitos y ordenarlos arrastrando
 
 ## Sobre el proyecto

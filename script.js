@@ -1137,23 +1137,32 @@ function mostrarHabitos() {
     let control;
 
     if (habito.medida === "cantidad") {
+      // Un campo de texto con el teclado de números con coma del móvil
+      // (inputMode «decimal»): así se puede escribir 6,5
       control = document.createElement("input");
-      control.type = "number";
-      control.min = "0";
-      control.inputMode = "numeric";
+      control.type = "text";
+      control.inputMode = "decimal";
+      control.autocomplete = "off";
       control.placeholder = reglas.objetivo.toLocaleString("es-ES");
       control.classList.add("habito-campo");
       if (apuntado[habito.id] !== undefined) {
-        control.value = apuntado[habito.id];
+        control.value = numeroEnCampo(apuntado[habito.id]);
       }
 
       control.addEventListener("change", function () {
         // Campo vacío: no se apunta nada (0 es un número de verdad)
-        if (control.value === "") {
+        if (control.value.trim() === "") {
           apuntarHabito(habito.id, undefined);
-        } else {
-          apuntarHabito(habito.id, Number(control.value));
+          return;
         }
+        // Si no es un número, vuelve lo que había
+        const cantidad = leerCantidad(control.value);
+        if (Number.isNaN(cantidad)) {
+          const antes = apuntadoVisible()[habito.id];
+          control.value = antes === undefined ? "" : numeroEnCampo(antes);
+          return;
+        }
+        apuntarHabito(habito.id, cantidad);
       });
     } else if (habito.medida === "abstencion") {
       control = document.createElement("button");
@@ -1437,7 +1446,7 @@ listaHabitos.addEventListener("pointerdown", function (evento) {
     evento.button !== 0 ||
     !ficha ||
     ficha.classList.contains("descanso") ||
-    evento.target.closest("input[type='number'], .habito-aviso-entreno")
+    evento.target.closest(".habito-campo, .habito-aviso-entreno")
   ) {
     return;
   }
@@ -1861,7 +1870,7 @@ function abrirVentanaHabito(habito) {
 
   // Cantidad: al menos o como mucho, objetivo y unidad
   selectLimite.value = habito.limite || "minimo";
-  campoObjetivo.value = habito.objetivo || "";
+  campoObjetivo.value = habito.objetivo ? numeroEnCampo(habito.objetivo) : "";
   campoUnidad.value = habito.unidad || "";
 
   // Templanza: desde cuándo se cuenta
@@ -1942,8 +1951,8 @@ formHabito.addEventListener("submit", function (evento) {
     return;
   }
 
-  // Cantidad: el objetivo, mayor que 0
-  const objetivo = Number(campoObjetivo.value);
+  // Cantidad: el objetivo, mayor que 0 (con decimales: 7,5)
+  const objetivo = leerCantidad(campoObjetivo.value);
   if (medida === "cantidad" && !(objetivo > 0)) {
     errorHabito.textContent = "Escribe el objetivo de cada día.";
     return;
@@ -2221,6 +2230,29 @@ function leerNumero(texto, decimales) {
     return Number(texto.replace(",", "."));
   }
   return Number(texto.replace(/[.,]/g, ""));
+}
+
+// Lee la cantidad de un hábito escrita a la española: «6,5» (o «6.5») es
+// seis y medio, y «10.000», diez mil (un punto con tres cifras detrás es de
+// los miles). Se queda con dos decimales como mucho. Si no es un número de
+// 0 en adelante, da NaN.
+function leerCantidad(texto) {
+  let limpio = texto.trim().replace(/\s/g, "");
+  if (limpio.includes(",")) {
+    limpio = limpio.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) {
+    limpio = limpio.replace(/\./g, "");
+  }
+  if (!/^\d+(\.\d+)?$/.test(limpio)) {
+    return NaN;
+  }
+  return Math.round(Number(limpio) * 100) / 100;
+}
+
+// Un número para ponerlo en un campo: con coma y sin el punto de los miles
+// (6.5 → «6,5»; 10000 → «10000»).
+function numeroEnCampo(numero) {
+  return String(numero).replace(".", ",");
 }
 
 // Una fecha "2026-10-16" escrita para leer: «16 de octubre de 2026».

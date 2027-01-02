@@ -13,7 +13,9 @@
 //    calorías…) como «entreno:<id>»; si es de gimnasio, marca también el
 //    hábito del gimnasio ese día;
 //  - los pasos de cada día, en el hábito de pasos (si hay uno de cantidad
-//    en pasos).
+//    en pasos);
+//  - lo dormido cada noche, en el hábito de dormir (si hay uno de cantidad
+//    que hable de dormir o del sueño), en horas o en minutos.
 // Lo que tú hayas apuntado o cambiado a mano manda: no se pisa. Y lo que
 // borres en Ergon (una noche mal medida, un entreno) no vuelve.
 //
@@ -420,6 +422,26 @@ function habitoPasos(habitos) {
   });
 }
 
+// El hábito de dormir: el primero de cantidad cuyo nombre (o unidad) habla
+// de dormir o del sueño («Dormir», «Horas de sueño»…).
+function habitoSueno(habitos) {
+  return habitos.find(function (habito) {
+    return (
+      habito.medida === "cantidad" &&
+      /dorm|sue[ñn]o/i.test(habito.nombre + " " + (habito.unidad || ""))
+    );
+  });
+}
+
+// Lo dormido en la unidad del hábito: en minutos si su unidad habla de
+// minutos; si no, en horas, con dos decimales (7 h 5 min → 7,08).
+function dormidoEn(habito, minutos) {
+  if (/min/i.test(habito.unidad || "")) {
+    return Math.round(minutos);
+  }
+  return Math.round((minutos / 60) * 100) / 100;
+}
+
 // ¿Existía ya el hábito ese día? (antes de su inicio no se marca nada)
 function existiaEse(habito, dia) {
   return !habito.inicio || habito.inicio <= dia;
@@ -462,6 +484,7 @@ async function traer(fila, dias) {
     (await filasDe(usuario, "clave=eq.ergon-habitos"))["ergon-habitos"] || [];
   const gimnasio = habitoGimnasio(habitos);
   const pasos = habitoPasos(habitos);
+  const dormir = habitoSueno(habitos);
 
   const filas = [];
   const ahora = new Date().toISOString();
@@ -477,6 +500,24 @@ async function traer(fila, dias) {
   }
 
   // Marca un día del registro si aún no tiene nada (ni lo has borrado tú)
+  // Pone un número en el registro (pasos, horas dormidas) si el día está
+  // vacío o lo que hay lo puso la función (los pasos de hoy van subiendo).
+  // Si lo escribiste o lo borraste tú, se queda lo tuyo. Devuelve true si
+  // lo ha escrito.
+  function ponerSiSinTocar(clave, valor) {
+    const actual = delRegistro[clave];
+    const sinTocar =
+      (!(clave in delRegistro) && !(clave in escritos)) ||
+      (clave in escritos && actual === escritos[clave]);
+    if (!sinTocar || actual === valor) {
+      return false;
+    }
+    guardar(clave, valor);
+    delRegistro[clave] = valor;
+    escritos[clave] = valor;
+    return true;
+  }
+
   function marcarSiVacio(clave, valor) {
     if (!(clave in delRegistro) && !(clave in escritos)) {
       guardar(clave, valor);
@@ -489,7 +530,8 @@ async function traer(fila, dias) {
 
   // 3. Las noches. Lo apuntado a mano manda; lo borrado no vuelve; lo que
   // llegó de Salud se cambia por lo del reloj (conservando cómo dijiste que
-  // dormiste, si lo dijiste)
+  // dormiste, si lo dijiste). Y lo dormido va al hábito de dormir (si la
+  // noche se borró o es tuya, no)
   bienestar.forEach(function (dia) {
     const noche = nocheDe(dia);
     if (!noche || dia.id > hasta) {
@@ -510,6 +552,10 @@ async function traer(fila, dias) {
       guardar(clave, noche);
       resumen.noches++;
     }
+    if (dormir && existiaEse(dormir, dia.id)) {
+      const valor = dormidoEn(dormir, noche.dormido);
+      ponerSiSinTocar("registro:" + dia.id + ":" + dormir.id, valor);
+    }
   });
 
   // 4. Los pasos, en el hábito de pasos: se ponen si el día está vacío o si
@@ -521,14 +567,7 @@ async function traer(fila, dias) {
       if (cuantos === null || !existiaEse(pasos, dia.id) || dia.id > hasta) {
         return;
       }
-      const clave = "registro:" + dia.id + ":" + pasos.id;
-      const actual = delRegistro[clave];
-      const sinTocar =
-        (!(clave in delRegistro) && !(clave in escritos)) ||
-        (clave in escritos && actual === escritos[clave]);
-      if (sinTocar && actual !== cuantos) {
-        guardar(clave, cuantos);
-        escritos[clave] = cuantos;
+      if (ponerSiSinTocar("registro:" + dia.id + ":" + pasos.id, cuantos)) {
         resumen.pasos++;
       }
     });

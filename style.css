@@ -769,12 +769,6 @@ button.recordatorio {
   border-bottom-color: var(--terracota);
 }
 
-/* Quita las flechitas de subir y bajar que Chrome pone en el PC */
-.habito-campo::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
 /* Botón «Recaída» (o «Deshacer») de los hábitos de templanza */
 .habito-recaida {
   padding: 6px 10px;

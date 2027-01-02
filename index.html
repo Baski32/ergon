@@ -726,6 +726,11 @@
             tus pasos y tus entrenos, cada dos horas. Lo que cambies o borres a
             mano manda.
           </p>
+          <p class="pie-texto">
+            Además rellena solos tus hábitos de cantidad de pasos y de dormir
+            (con «pasos» o «dormir» en el nombre o la unidad; el de dormir, en
+            horas o en minutos) y marca el del gimnasio (el de la corona).
+          </p>
           <p id="reloj-estado" class="cuenta-estado" aria-live="polite"></p>
           <div class="pie-botones">
             <button id="boton-unir-reloj" type="button">Unir el reloj</button>
@@ -894,11 +899,12 @@
             <option value="minimo">Al menos</option>
             <option value="maximo">Como mucho</option>
           </select>
+          <!-- Texto con el teclado de números con coma: admite 7,5 -->
           <input
-            type="number"
+            type="text"
             id="habito-objetivo"
-            min="1"
-            inputmode="numeric"
+            inputmode="decimal"
+            autocomplete="off"
           />
           <input
             type="text"
